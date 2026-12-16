@@ -10,6 +10,7 @@ import sys
 from tools.configure_arm64 import TEST_PACKAGE, configure
 from tools.prepare_extension_policy import git_blob_id, reviewed_script
 from tools.prepare_upstream import ROOT, git, load_pin, verify_gitlink
+from tools.vanadium_series import render
 
 
 # Review again on an upstream change; this is intentionally not a generic
@@ -32,7 +33,7 @@ def git_bytes(path, object_name):
     )
 
 
-def stage(checkout, destination, lock, *, filter_data=None):
+def stage(checkout, destination, lock, *, filter_data=None, include_series=False):
     _, titanium = load_pin(lock, "titanium")
     _, vanadium = load_pin(lock, "vanadium")
     depot_url, depot_commit = load_pin(lock, "depot_tools")
@@ -59,6 +60,8 @@ def stage(checkout, destination, lock, *, filter_data=None):
     }
     if filter_data is not None:
         inputs["filter_lists_easylist.txt"] = filter_data
+    if include_series:
+        inputs.update(render(child, vanadium))
     subprocess.run(["bash", "-n"], input=inputs["reviewed-patch.sh"], check=True)
     manifest = {
         "target": lock["target"],
@@ -73,7 +76,9 @@ def stage(checkout, destination, lock, *, filter_data=None):
         raise ValueError("Choose a destination outside the upstream checkout")
     destination.mkdir(exist_ok=False)
     for name, data in inputs.items():
-        (destination / name).write_bytes(data)
+        output = destination / name
+        output.parent.mkdir(exist_ok=True)
+        output.write_bytes(data)
     # A bundle is ready for review only if its manifest is present.
     (destination / "build-inputs.json").write_text(json.dumps(manifest, indent=2) + "\n")
 

@@ -18,7 +18,7 @@ def prepare(destination, snapshots, filters, lock):
     titanium = destination / "titanium"
     checkout_patch_sources(titanium, lock)
     checkout(destination / "depot_tools", *depot)
-    stage(titanium, destination / "inputs", lock, filter_data=data)
+    stage(titanium, destination / "inputs", lock, filter_data=data, include_series=True)
 
 
 def main():

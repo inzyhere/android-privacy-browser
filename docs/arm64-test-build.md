@@ -41,3 +41,5 @@ python3 -m tools.prepare_arm64_workspace /path/to/new-workspace /path/to/filter-
 ```
 
 This verifies local filters first, then fetches the pinned Titanium, Vanadium and depot_tools checkouts. It stages the filter input with the reviewed config and records its hash in the same manifest. A failed fetch may leave an incomplete workspace; use a new destination when retrying. Treat the workspace as prepared only when the command succeeds and `inputs/build-inputs.json` exists. Before fetching Chromium and its dependencies or compiling, run the host preflight against the workspace. This command does not install packages, sign, compile, or publish anything.
+
+The workspace also stages `inputs/vanadium-series/`: it selects the pinned top-level patches in filename order, applies the same exclusions and text substitutions as the reviewed Titanium build, and records each patch's digest. The original Vanadium checkout is left unchanged. This prepares a patch series, but does not yet verify that it applies to Chromium or run `git am`.

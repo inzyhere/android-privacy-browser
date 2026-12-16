@@ -36,4 +36,4 @@ class WorkspaceTest(unittest.TestCase):
             checkout.assert_called_once_with(self.dest / "depot_tools",
                                              self.lock["depot_tools"]["url"], "e" * 40)
             stage.assert_called_once_with(self.dest / "titanium", self.dest / "inputs",
-                                          self.lock, filter_data=b"verified")
+                                          self.lock, filter_data=b"verified", include_series=True)
