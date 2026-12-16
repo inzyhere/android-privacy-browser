@@ -17,6 +17,7 @@ public final class Navigation {
 
     public static String clean(String url) {
         try {
+            if (url == null || url.length() > 32768 || url.indexOf('?') < 0) return url;
             URI uri = URI.create(url);
             String query = uri.getRawQuery();
             if (query == null || query.length() > 16384 || uri.getHost() == null
@@ -57,7 +58,7 @@ public final class Navigation {
     }
 
     static String pageLink(String url) {
-        if (origin(url).isEmpty()) return "";
+        if (url.length() > 8192 || origin(url).isEmpty()) return "";
         String clean = clean(url);
         String query = URI.create(clean).getRawQuery();
         if (query != null) {

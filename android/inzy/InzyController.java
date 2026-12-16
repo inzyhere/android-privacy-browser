@@ -203,8 +203,14 @@ public final class InzyController {
             names.add("Encrypted backup and restore");
             actions.add(this::backupMenu);
         }
-        names.add("Delete browsing data");
-        actions.add(host::clearSession);
+        if (!host.privateTab()) {
+            names.add("Delete browsing data");
+            actions.add(host::clearSession);
+        }
+        if (names.isEmpty()) {
+            toast("Page tools are available on HTTPS sites");
+            return;
+        }
         choose("Privacy and page tools", names, i -> actions.get(i).run());
     }
 
@@ -318,7 +324,7 @@ public final class InzyController {
             if (!active(page)) return;
             URI source = URI.create(urls.get(i));
             if (MediaFetch.format(source.toString()).equals("m3u8")) qualities(page, source);
-            else save(page, source, false);
+            else preview(page, source, false, 0);
         });
     }
 
@@ -329,16 +335,69 @@ public final class InzyController {
                 Hls manifest = MediaFetch.playlist(source);
                 activity.runOnUiThread(() -> {
                     if (!active(page)) return;
-                    if (manifest.variants.isEmpty()) { save(page, source, true); return; }
+                    if (manifest.variants.isEmpty()) {
+                        summary(page, source, true, manifest.seconds, -1);
+                        return;
+                    }
                     List<String> labels = new ArrayList<>();
                     for (Hls.Variant variant : manifest.variants) {
                         labels.add(variant.label + " · " + variant.url.getHost());
                     }
-                    choose("Available quality", labels, i -> save(page, manifest.variants.get(i).url, true));
+                    choose("Available quality", labels, i -> {
+                        Hls.Variant selected = manifest.variants.get(i);
+                        if (active(page)) preview(page, selected.url, true, selected.bitsPerSecond);
+                    });
                 });
             } catch (Exception e) {
                 activity.runOnUiThread(() -> {
                     if (active(page)) toast("Unavailable, live, encrypted or unsupported playlist");
+                });
+            }
+        });
+    }
+
+    private void preview(Page page, URI source, boolean hls, long bitsPerSecond) {
+        toast("Reading video details…");
+        worker.execute(() -> {
+            try {
+                Hls list = hls ? MediaFetch.playlist(source) : null;
+                if (list != null && list.segments.isEmpty()) throw new java.io.IOException();
+                double seconds = hls ? list.seconds : 0;
+                long bytes = hls ? (long) (seconds * bitsPerSecond / 8) : MediaFetch.size(source);
+                activity.runOnUiThread(() -> summary(page, source, hls, seconds, bytes));
+            } catch (Exception e) {
+                activity.runOnUiThread(() -> {
+                    if (active(page)) toast("This video cannot be saved");
+                });
+            }
+        });
+    }
+
+    private void summary(Page page, URI source, boolean hls, double seconds, long bytes) {
+        if (!active(page)) return;
+        String description = source.getHost();
+        if (seconds > 0) description += String.format(java.util.Locale.ROOT,
+                " · %d:%02d", (int) seconds / 60, (int) seconds % 60);
+        if (bytes > 0) description += " · " + (hls ? "approximately " : "")
+                + android.text.format.Formatter.formatFileSize(activity, bytes);
+        List<String> actions = new ArrayList<>();
+        actions.add("Download " + (hls ? "MP4" : MediaFetch.format(source.toString())));
+        actions.add("Show video on page");
+        if (!host.privateTab()) actions.add("Save page to playlist");
+        choose(description, actions, i -> {
+            if (!active(page)) return;
+            if (i == 0) save(page, source, hls);
+            else if (i == 2) addPage();
+            else {
+                String script = "(() => {const url=" + JSONObject.quote(source.toString())
+                        + ";const all=[...document.querySelectorAll('video')];"
+                        + "const v=all.find(x => x.currentSrc===url || x.src===url || "
+                        + "[...x.querySelectorAll('source')].some(s=>s.src===url))"
+                        + " || (all.length===1 ? all[0] : null);"
+                        + "if(!v) return false;v.controls=true;v.scrollIntoView({block:'center'});"
+                        + "v.play().catch(()=>{});return true;})()";
+                host.script(host.page(), script, false, result -> {
+                    if (active(page) && !"true".equals(result)) toast("No matching player on page");
                 });
             }
         });

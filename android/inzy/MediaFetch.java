@@ -49,6 +49,23 @@ final class MediaFetch {
         return c;
     }
 
+    // Called only after the user selects a direct file. Some servers reject HEAD.
+    static long size(URI uri) {
+        try {
+            HttpsURLConnection c = open(uri);
+            try {
+                c.setRequestMethod("HEAD");
+                c.setConnectTimeout(4000);
+                c.setReadTimeout(4000);
+                return c.getResponseCode() == 200 ? c.getContentLengthLong() : -1;
+            } finally {
+                c.disconnect();
+            }
+        } catch (IOException unavailable) {
+            return -1;
+        }
+    }
+
     static Hls playlist(URI uri) throws IOException {
         HttpsURLConnection c = open(uri);
         try {

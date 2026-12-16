@@ -20,6 +20,7 @@ final class Hls {
     static final class Variant {
         final URI url;
         final String label;
+        final long bitsPerSecond;
         Variant(URI url, String attrs) throws IOException {
             this.url = url;
             if (!attr(attrs, "AUDIO").isEmpty()) throw new IOException("Separate audio tracks");
@@ -27,8 +28,8 @@ final class Hls {
             String rate = attr(attrs, "BANDWIDTH");
             String quality = size.matches("[0-9]{1,5}x[0-9]{1,5}")
                     ? size.substring(size.indexOf('x') + 1) + "p" : "Stream";
-            label = rate.matches("[0-9]{1,10}")
-                    ? quality + " · " + Long.parseLong(rate) / 1000 + " kb/s" : quality;
+            bitsPerSecond = rate.matches("[0-9]{1,10}") ? Long.parseLong(rate) : 0;
+            label = bitsPerSecond > 0 ? quality + " · " + bitsPerSecond / 1000 + " kb/s" : quality;
         }
     }
 

@@ -42,7 +42,7 @@ public final class MediaSaveService extends Service {
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int id) {
-        if ("cancel".equals(intent.getAction())) {
+        if (intent == null || "cancel".equals(intent.getAction())) {
             cancelled.set(true);
             if (!busy) stopSelf();
             return START_NOT_STICKY;

@@ -36,10 +36,25 @@ index d93b36d..6da1339 100644
    "java/src/org/chromium/chrome/browser/ActivityTabProvider.java",
    "java/src/org/chromium/chrome/browser/ActivityUtils.java",
 diff --git a/chrome/android/java/AndroidManifest.xml b/chrome/android/java/AndroidManifest.xml
-index 4af1344..d76e304 100644
+index 4af1344..e4ae887 100644
 --- a/chrome/android/java/AndroidManifest.xml
 +++ b/chrome/android/java/AndroidManifest.xml
-@@ -637,6 +637,16 @@ by a child template that "extends" this file.
+@@ -238,14 +238,7 @@ by a child template that "extends" this file.
+         android:manageSpaceActivity="@string/manage_space_activity"
+         android:supportsRtl="true"
+         android:zygotePreloadName="org.chromium.content_public.app.ZygotePreload"
+-        {% if backup_key is defined %}
+-        android:allowBackup="true"
+-        android:backupAgent="org.chromium.chrome.browser.backup.ChromeBackupAgent"
+-        android:fullBackupOnly="false"
+-        android:restoreAnyVersion="true"
+-        {% else %}
+         android:allowBackup="false"
+-        {% endif %}
+         android:networkSecurityConfig="@xml/network_security_config"
+         android:appComponentFactory="org.chromium.chrome.browser.base.SplitCompatAppComponentFactory"
+         android:enableOnBackInvokedCallback="true"
+@@ -637,6 +630,16 @@ by a child template that "extends" this file.
              {{ self.extra_web_rendering_activity_definitions() }}
          </activity>
          <!-- ChromeTabbedActivity related -->
@@ -70,7 +85,7 @@ index 510c064..130535a 100644
      <item type="id" name="inzy_block_ads" />
      <item type="id" name="extensions_menu_menu_id" />
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
-index d2fe70c..cbc4455 100644
+index d2fe70c..318a17c 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
 @@ -98,6 +98,8 @@ import org.chromium.chrome.browser.actor.background_tabs.ActorTabStateHelper;
@@ -155,7 +170,7 @@ index d2fe70c..cbc4455 100644
      private TabModelSelectorTabModelObserver mTabModelObserver;
      private HistoricalTabModelObserver mHistoricalTabModelObserver;
      private UndoRefocusHelper mUndoRefocusHelper;
-@@ -4073,6 +4141,41 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+@@ -4073,10 +4141,49 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
  
          mNavigationFinishedObserver =
                  new TabModelSelectorTabObserver(mTabModelSelector) {
@@ -197,7 +212,15 @@ index d2fe70c..cbc4455 100644
                      @Override
                      public void onDidFinishNavigationInPrimaryMainFrame(
                              Tab tab, NavigationHandle navigation) {
-@@ -4533,6 +4636,11 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+                         if (!navigation.hasCommitted()) return;
++                        if (navigation.isSameDocument()) {
++                            inzy().reset(tab);
++                            inzy().inspect(tab);
++                        }
+ 
+                         // Show the sync error message even if the navigation happened on incognito.
+                         Profile profile = getOriginalProfile();
+@@ -4533,6 +4640,11 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
              @Nullable MotionEventInfo triggeringMotion) {
          final Tab currentTab = getActivityTab();
          boolean currentTabIsNtp = isTabNtp(currentTab);
@@ -209,7 +232,7 @@ index d2fe70c..cbc4455 100644
          if (id == R.id.inzy_allow_ads || id == R.id.inzy_block_ads) {
              if (currentTab == null || menuItemData == null) return true;
              GURL url = currentTab.getUrl();
-@@ -5699,6 +5807,10 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+@@ -5699,6 +5811,10 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
              mCallbackController = null;
          }
  
@@ -245,6 +268,35 @@ index de075fe..0350a1c 100644
 +    int ISOLATED_WORLD_ID_UNUSED_EXTENSIONS = IsolatedWorldIds.ISOLATED_WORLD_ID_CONTENT_END + 9;
  }
  // LINT.ThenChange(//chrome/common/chrome_isolated_world_ids.h)
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesMediator.java b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesMediator.java
+index f898631..45e63c2 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesMediator.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesMediator.java
+@@ -164,7 +164,7 @@ public class MostVisitedTilesMediator implements TileGroup.Observer {
+         if (mSnapshotTileGridChangedRunnable != null) mSnapshotTileGridChangedRunnable.run();
+         MostVisitedSitesMetadataUtils.getInstance().saveSuggestionListsToFile(tiles);
+ 
+-        maybeTriggerCustomizationIph(tiles);
++        // The history grid has no custom-link promotion.
+     }
+ 
+     @Override
+@@ -248,13 +248,8 @@ public class MostVisitedTilesMediator implements TileGroup.Observer {
+         marginLayoutParams.leftMargin = lateralMargin;
+         marginLayoutParams.rightMargin = lateralMargin;
+ 
+-        if (mIsLff && mMvTilesLayout.contentFitsOnLff(mvtWidth)) {
+-            // On tablet, use WRAP_CONTENT to permit {@link MostVisitedTilesLayout} to calculate
+-            // and apply expanded edge margins to center its tiles.
+-            marginLayoutParams.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+-        } else {
+-            marginLayoutParams.width = mvtWidth;
+-        }
++        // fillViewport needs a real width even when just one site is present.
++        marginLayoutParams.width = mvtWidth;
+     }
+ 
+     /**
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java b/chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java
 index 31f8c30..5772c77 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java

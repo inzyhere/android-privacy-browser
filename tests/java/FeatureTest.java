@@ -56,6 +56,18 @@ public final class FeatureTest {
         rejects(media.replace("2.5","NaN"));
         rejects("#EXT-X-STREAM-INF:AUDIO=\"group\"\nvideo.m3u8");
         rejects("#EXTINF:3,\n#EXT-X-ENDLIST");
+        require(MediaFetch.format("https://cdn.example/video.MP4?t=1").equals("mp4"));
+        require(MediaFetch.format("https://cdn.example/video.m3u8#x").isEmpty());
+        require(MediaFetch.format("file:///local.mp4").isEmpty());
+        require(MediaFetch.format("https://user:pass@cdn.example/film.webm").isEmpty());
+        require(MediaFetch.format("https://example.org/?name=x.mkv").isEmpty());
+        require(MediaFetch.size(URI.create("https://127.0.0.1/file.mp4")) == -1);
+        require(MediaFetch.size(URI.create("https://[::1]/file.mp4")) == -1);
+        require(MediaFetch.size(URI.create("https://192.168.1.2/file.mp4")) == -1);
+        try {
+            MediaFetch.read(new java.io.ByteArrayInputStream(new byte[1025]), 1024);
+            throw new AssertionError("Oversized manifest accepted");
+        } catch (IOException rejected) {}
         String password = "sample testing 42";
         byte[] plain = "settings".getBytes("UTF-8");
         byte[] box = Backup.crypt(true, password.toCharArray(), plain);
