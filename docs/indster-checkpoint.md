@@ -1,6 +1,6 @@
 # Historical build #7 device checkpoint
 
-The [final Inzy blueprint](inzy-blueprint.md) supersedes the provisional Indster name and earlier bottom-address-bar plan. This checkpoint records test evidence from the earlier build.
+The [architecture blueprint](inzy-blueprint.md) supersedes the earlier bottom-address-bar plan. Indster was a test label; Inzy is a working label, not an approved final name. This checkpoint records test evidence from the earlier build.
 
 ## Known baseline
 

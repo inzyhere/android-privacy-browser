@@ -1,8 +1,8 @@
-# Inzy Browser for Android
+# Android Privacy Browser
 
 An independent native Chromium browser for Android. Our priorities are a quiet, fast UI and privacy protections that work without add-ons. Chrome Web Store extensions are optional, not the basis of those protections.
 
-Inzy is a work in progress, not a production release. The native Chromium patch base is pinned in `upstream.lock.json`. It is not a WebView wrapper. [Final Inzy blueprint](docs/inzy-blueprint.md) · [Build #7 checkpoint](docs/indster-checkpoint.md).
+The browser (working label: Inzy; final name not chosen) is a work in progress, not a production release. The native Chromium patch base is pinned in `upstream.lock.json`. It is not a WebView wrapper. [Architecture blueprint](docs/inzy-blueprint.md) · [Build #7 checkpoint](docs/indster-checkpoint.md).
 
 ## Product scope
 
