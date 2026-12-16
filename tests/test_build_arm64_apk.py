@@ -15,11 +15,11 @@ class ApkDriverTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.src = self.root / "chromium" / "src"
-        self.labels = self.src / tool.apply_indster_labels.CHANNEL_LABELS
+        self.labels = self.src / tool.apply_browser_labels.CHANNEL_LABELS
         self.labels.parent.mkdir(parents=True)
         labels = ["<resources>"] + [
             f'<string name="{key}" translatable="false">Titanium{suffix}</string>'
-            for key, suffix in tool.apply_indster_labels.LABELS.items()
+            for key, suffix in tool.apply_browser_labels.LABELS.items()
         ] + ["</resources>"]
         self.labels.write_text("\n".join(labels))
         self.filter_dir = self.src / "titanium" / "android_config" / "filter_lists"
@@ -59,7 +59,7 @@ class ApkDriverTest(unittest.TestCase):
             if args[0] == "bash":
                 self.assertEqual(kwargs["input"], tool.VERSION_HELPER + b"patch")
             if Path(args[0]).name == "gn":
-                self.assertIn('>Indster</string>', self.labels.read_text())
+                self.assertIn('>Inzy</string>', self.labels.read_text())
             if args[-1] == "chrome_public_apk":
                 output = self.src / tool.OUTPUT / "apks"
                 output.mkdir()

@@ -1,4 +1,4 @@
-"""Set Indster's Android launcher/widget labels without changing package identity."""
+"""Set Inzy's Android launcher/widget labels without changing package identity."""
 from pathlib import Path
 import re
 
@@ -19,7 +19,7 @@ def apply(src: Path) -> None:
     for key, suffix in LABELS.items():
         pattern = rb'(<string name="' + key.encode() + rb'" translatable="false">)Titanium' + re.escape(
             suffix.encode()) + rb'(</string>)'
-        contents, count = re.subn(pattern, lambda match: match[1] + b"Indster" +
+        contents, count = re.subn(pattern, lambda match: match[1] + b"Inzy" +
                                   suffix.encode() + match[2], contents)
         if count != 1:
             raise ValueError(f"Unexpected Titanium label for {key}: expected exactly one")

@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from tools import apply_indster_labels
+from tools import apply_browser_labels
 from tools.apply_vanadium_series import verify_checkout
 from tools.configure_arm64 import configure
 from tools.prepare_extension_policy import reviewed_script
@@ -82,7 +82,7 @@ def build(workspace, lock):
     subprocess.run([str(depot / "gclient"), "runhooks"], cwd=root, env=env, check=True)
     subprocess.run(["bash", "-e", "-s"], input=VERSION_HELPER + reviewed["reviewed-patch.sh"],
                    cwd=src, env=env, check=True)
-    apply_indster_labels.apply(src)
+    apply_browser_labels.apply(src)
     (out / "args.gn").write_bytes(reviewed["args.gn"])
     subprocess.run([str(depot / "gn"), "gen", OUTPUT], cwd=src, env=env, check=True)
     subprocess.run([str(depot / "autoninja"), "-C", OUTPUT, "chrome_public_apk"],
