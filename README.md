@@ -1,8 +1,8 @@
-# Android Privacy Browser
+# Indster for Android
 
 An independent native Chromium browser for Android. Our priorities are a quiet, fast UI and privacy protections that work without add-ons. Chrome Web Store extensions are optional, not the basis of those protections.
 
-This repository is a starter, not an installable browser. The Chromium patch base is pinned in `upstream.lock.json`. It is not a WebView wrapper.
+Indster is a work in progress, not a production release. The native Chromium patch base is pinned in `upstream.lock.json`. It is not a WebView wrapper. [Build and device checkpoint](docs/indster-checkpoint.md).
 
 ## Product scope
 
