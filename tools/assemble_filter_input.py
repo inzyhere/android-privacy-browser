@@ -26,9 +26,10 @@ def assemble(directory, lock):
         if hashlib.sha256(data).hexdigest() != expected:
             raise ValueError(f"Snapshot checksum mismatch: {name}")
         data.decode("utf-8")
-        if b"\0" in data or not data.endswith(b"\n"):
-            raise ValueError(f"Snapshot must be newline-terminated UTF-8 text: {name}")
-        verified.append(data)
+        if b"\0" in data:
+            raise ValueError(f"Snapshot must be UTF-8 text: {name}")
+        # A source can omit its final newline; keep the next list separate.
+        verified.append(data if data.endswith(b"\n") else data + b"\n")
     return b"".join(verified)
 
 
