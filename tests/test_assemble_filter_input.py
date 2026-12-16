@@ -61,3 +61,10 @@ class AssembleFilterInputTest(unittest.TestCase):
         self.lock[name] = hashlib.sha256(data).hexdigest()
         with self.assertRaisesRegex(ValueError, "UTF-8 text"):
             tool.assemble(self.path, self.lock)
+
+    def test_preserves_list_boundary_when_final_newline_is_missing(self):
+        name = tool.SNAPSHOTS[0]
+        data = self.parts[name].rstrip(b"\n")
+        (self.path / name).write_bytes(data)
+        self.lock[name] = hashlib.sha256(data).hexdigest()
+        self.assertEqual(tool.assemble(self.path, self.lock), b"".join(self.parts.values()))
