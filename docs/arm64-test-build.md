@@ -33,3 +33,11 @@ python3 tools/prepare_upstream.py --depot-tools-only /path/to/new-depot-tools
 ```
 
 The command checks the exact revision without running depot_tools. At build time use the verified checkout and set `DEPOT_TOOLS_UPDATE=0` for all tool invocations so the wrappers do not replace the pinned revision. This pin has not been validated by running a Chromium compile; it does not freeze every bootstrap or DEPS artifact.
+
+### Prepare a workspace in one command
+
+```sh
+python3 -m tools.prepare_arm64_workspace /path/to/new-workspace /path/to/filter-snapshots /path/to/filters.lock.json
+```
+
+This verifies local filters first, then fetches the pinned Titanium, Vanadium and depot_tools checkouts. It stages the filter input with the reviewed config and records its hash in the same manifest. A failed fetch may leave an incomplete workspace; use a new destination when retrying. Treat the workspace as prepared only when the command succeeds and `inputs/build-inputs.json` exists. Before fetching Chromium and its dependencies or compiling, run the host preflight against the workspace. This command does not install packages, sign, compile, or publish anything.
