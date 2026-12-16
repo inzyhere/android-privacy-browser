@@ -17,3 +17,11 @@ python3 -m tools.stage_arm64_inputs /path/to/pinned-titanium /path/to/new-build-
 The new directory contains the isolated `args.gn`, the reviewed `reviewed-patch.sh`, and a manifest recording the commits and hashes for all staged files. The patch script is syntax-checked, not run. This is not an APK: a separate build driver must verify pinned Chromium and toolchain revisions, and apply the staged patch instead of Titanium's original script. Run the host preflight against the Chromium workspace before cloning or compiling Chromium.
 
 The staged `.gclient` retains the upstream dependency configuration and Vanadium subproject patches. It removes the companion extension download and live filter-list downloads. Before compiling, provide checksum-verified filter snapshots at `src/titanium/android_config/filter_lists/filter_lists_easylist.txt`; preserve built-in blocking independently of extensions. The lock identifies Chromium by commit, with the release tag for reference. A future driver must fetch and check out that commit rather than trusting the tag, verify the toolchain and filter data, and use this generated configuration rather than upstream's working copy.
+
+Generate the built-in filter input offline using reviewed snapshots:
+
+```sh
+python3 -m tools.assemble_filter_input /path/to/filter-snapshots /path/to/filters.lock.json /path/to/new/filter_lists_easylist.txt
+```
+
+The lock maps `antiadblockfilters.txt`, `easylist.txt` and `easyprivacy.txt` to SHA-256 digests of the individual files. Keep the immutable source references and license notices with the approved lock. The tool checks each file before writing, preserves the upstream merge order, and prints the combined digest. It does not download or refresh lists, and the repository does not yet include an approved production snapshot lock. The resulting file is the browser's native filter input, not an extension.
