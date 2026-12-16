@@ -22,6 +22,9 @@ class ApkDriverTest(unittest.TestCase):
             for key, suffix in tool.apply_browser_labels.LABELS.items()
         ] + ["</resources>"]
         self.labels.write_text("\n".join(labels))
+        self.bridge = self.src / tool.apply_android_history_tiles.BRIDGE
+        self.bridge.parent.mkdir(parents=True)
+        self.bridge.write_text(tool.apply_android_history_tiles.ANCHOR)
         self.filter_dir = self.src / "titanium" / "android_config" / "filter_lists"
         self.filter_dir.mkdir(parents=True)
         self.input = self.root / "inputs"
@@ -60,6 +63,7 @@ class ApkDriverTest(unittest.TestCase):
                 self.assertEqual(kwargs["input"], tool.VERSION_HELPER + b"patch")
             if Path(args[0]).name == "gn":
                 self.assertIn('>Inzy</string>', self.labels.read_text())
+                self.assertIn("suggestions.size() >= 8u", self.bridge.read_text())
             if args[-1] == "chrome_public_apk":
                 output = self.src / tool.OUTPUT / "apks"
                 output.mkdir()
