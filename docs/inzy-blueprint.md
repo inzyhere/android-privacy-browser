@@ -1,10 +1,10 @@
-# Inzy Browser: final architecture and implementation blueprint
+# Android browser: final architecture and implementation blueprint
 
-**Accepted product specification, 2026-12-17.** This supersedes the provisional Indster name and bottom-address-bar concept. Buildkite #7 remains a private, installable proof of the Chromium baseline, not a release or evidence that the roadmap is implemented. The owner confirmed uBlock Origin Lite works on the OPPO CPH2665 (Android 16).
+**Accepted product specification, 2026-12-17.** The top-address-bar decision supersedes the earlier bottom-bar concept. Product naming is not final: Inzy is a working label only; Indster was an earlier test label. Buildkite #7 remains a private, installable proof of the Chromium baseline, not a release or evidence that the roadmap is implemented. The owner confirmed uBlock Origin Lite works on the OPPO CPH2665 (Android 16).
 
 ## Architecture and budget
 
-- Product name: **Inzy**. First release is Android only; no desktop work.
+- Working label: **Inzy**; permanent product name is undecided. Do not adopt final branding, reserve a public name or pick a release filename until the owner chooses. First release is Android only; no desktop work.
 - Native Chromium, Blink, V8 and native Chromium Android UI. Preserve sandbox, certificate checks and existing extension work; Chrome extensions are subject to compatibility.
 - Built-in network filtering and local intelligence. Media playback uses Android Media3. No project backend, external AI service or paid hosting, runners or subscriptions. Capital budget: **$0**.
 - Target ARM64 first; ARMv7 and x86-64 later only if supported by the pinned engine.
@@ -50,7 +50,7 @@ Produce a SHA-pinned APK, install and run it on ARM64 Android, validate extensio
 
 ## Source and contribution model (proposed; not adopted)
 
-Keep this development repository and its history private. Prepare a separate reviewed public export named `inzy-browser` only after the license/attribution and secret-history gates; include `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`, `PRIVACY.md` and third-party notices. Never export the private history, signing keys, or credentials.
+Keep this development repository and its history private. Prepare a separate reviewed public export (proposed name `inzy-browser`, not reserved) only after the license/attribution and secret-history gates; include `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`, `PRIVACY.md` and third-party notices. Never export the private history, signing keys, or credentials.
 
 The requested source-available terms are a **legal-review draft for independently licensable original Inzy work only**: allow reading, contribution/test builds, contribution forks, pull requests and official APK installation; proposed restrictions on reuse in another browser, independent modified releases, commercial redistribution and branding reuse. Contributor terms should allow Inzy to incorporate, maintain and distribute accepted work. Do not adopt or apply extra restrictions to GPL-covered/other upstream code; corresponding-source and license obligations take precedence. Map the boundary with legal review before deciding what terms can apply or releasing any export. [Pinned Titanium license](https://github.com/jqssun/android-titanium-browser/blob/bb64dfe8acd06967aeaaf2a71d05a5b23f7987ae/LICENSE). GitHub Releases + Obtainium are the plan; do not assume a source-available release is eligible for F-Droid or IzzyOnDroid.
 
