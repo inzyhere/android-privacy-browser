@@ -1,5 +1,13 @@
 # ARM64 test build and device checks
 
+## GitHub Actions
+
+A push to `browser/inzy-android` starts **Inzy ARM64 test APK**. The Actions tab also offers manual dispatch once the workflow is on the default branch. The workflow runs host tests and checks the actual free disk and memory before fetching Chromium. A successful run provides `Inzy-arm64.apk` for seven days and prints its SHA-256 in the job summary. It never publishes a release.
+
+The default GitHub-hosted Ubuntu runner may fall short of Chromium’s disk or build-time requirements. For a larger build, register a dedicated, ephemeral Linux x64 GitHub Actions runner with a unique label such as `inzy-chromium`. Use a supported Ubuntu image, allow the Chromium dependency installer to use sudo, and put the runner’s work and temporary directories on a large SSD. Only allow trusted code on this machine.
+
+Under **Settings → Secrets and variables → Actions → Variables**, set the repository variable `INZY_BUILD_RUNNER` to the runner’s label. Re-run the failed job or push a new commit to the build branch. No release secrets are required.
+
 ## Builder
 
 Use a dedicated x86-64 Linux builder supported by Chromium, preferably Ubuntu 24.04. The preflight checks for 100 GB free and 8 GB RAM. Plan substantially more for checkout, Android dependencies, PGO and linking. Start with four jobs and adjust for the host. Git, Python 3, curl, a working system CA store and permission to run Chromium’s system package installer are needed.
