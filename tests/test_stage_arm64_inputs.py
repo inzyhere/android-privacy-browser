@@ -21,6 +21,7 @@ class StageTest(unittest.TestCase):
         self.lock = {
             "target": "android-arm64",
             "titanium": {"url": ORIGINS["titanium"], "commit": self.titanium},
+            "depot_tools": {"url": ORIGINS["depot_tools"], "commit": "e" * 40},
             "chromium": {"url": ORIGINS["chromium"], "version": "159.0.8154.58", "commit": "d" * 40},
             "vanadium": {"url": ORIGINS["vanadium"], "commit": self.vanadium},
         }
@@ -47,6 +48,7 @@ class StageTest(unittest.TestCase):
         self.assertIn(staging.TEST_PACKAGE, profile)
         self.assertEqual(manifest["chromium"], self.lock["chromium"])
         self.assertEqual((self.destination / ".gclient").read_bytes(), b"reviewed-config")
+        self.assertEqual(manifest["depot_tools"], self.lock["depot_tools"])
         for filename, expected in manifest["sha256"].items():
             self.assertEqual(hashlib.sha256((self.destination / filename).read_bytes()).hexdigest(), expected)
 
