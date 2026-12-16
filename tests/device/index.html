@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inzy filter check</title>
+<style>
+  body {font: 18px/1.45 system-ui; max-width: 32em; margin: 8vh auto; padding: 1em; color: #092733}
+  p {display: flex; justify-content: space-between; padding: .8em; background: #e8f7f5}
+</style>
+<h1>Filter check</h1>
+<p>Control <strong id="control">Waiting</strong></p>
+<p>EasyList <strong id="ad">Waiting</strong></p>
+<p>EasyPrivacy <strong id="tracker">Waiting</strong></p>
+<output id="status">Loading images…</output>
+<script>
+async function probe(id, path) {
+  const image = new Image();
+  image.src = path + '?' + Date.now();
+  const loaded = await image.decode().then(() => true, () => false);
+  document.getElementById(id).textContent = loaded ? 'Loaded' : 'Unavailable';
+  return loaded;
+}
+Promise.all([probe('control','control.png'), probe('ad','ad728.png'), probe('tracker','2x2.gif')])
+  .then(([ok, ad, tracker]) => {
+    document.getElementById('status').textContent = !ok ? 'Invalid test. Check the server.'
+      : ad && tracker ? 'Both test requests reached the server.'
+      : !ad && !tracker ? 'Both probes failed. Check the server log and repeat with a site exception.'
+      : 'Only one probe failed. Check the server log.';
+  });
+</script>
+</html>

@@ -1,0 +1,146 @@
+diff --git a/chrome/android/BUILD.gn b/chrome/android/BUILD.gn
+index 0d19b6d..140f76f 100644
+--- a/chrome/android/BUILD.gn
++++ b/chrome/android/BUILD.gn
+@@ -1857,6 +1857,7 @@ if (_is_default_toolchain) {
+   java_group("chrome_public_non_pak_assets") {
+     deps = [
+       "//chrome/android/webapk/libs/runtime_library:runtime_library_assets",
++      "//vanadium/android_config/filter_lists:easylist_ruleset_assets",
+     ]
+   }
+ 
+diff --git a/chrome/browser/browser_process_impl.cc b/chrome/browser/browser_process_impl.cc
+index f0c5126..b4c41b3 100644
+--- a/chrome/browser/browser_process_impl.cc
++++ b/chrome/browser/browser_process_impl.cc
+@@ -1915,6 +1915,15 @@ void BrowserProcessImpl::CreateSubresourceFilterRulesetService() {
+           subresource_filter::kSafeBrowsingRulesetConfig, local_state(),
+           user_data_dir,
+           subresource_filter::SafeBrowsingRulesetPublisher::Factory());
++#if BUILDFLAG(IS_ANDROID)
++  // Queue indexing on the ruleset service's background sequence. Subsequent
++  // starts reuse the index until either the format or the input digest changes.
++  subresource_filter::UnindexedRulesetInfo bundled;
++  bundled.content_version = "INZY_FILTER_SHA256";
++  bundled.apk_asset = "assets/unindexed_ruleset";
++  subresource_filter_ruleset_service_->IndexAndStoreAndPublishRulesetIfNeeded(
++      bundled);
++#endif
+ }
+ 
+ #if !BUILDFLAG(IS_ANDROID)
+diff --git a/chrome/browser/component_updater/registration.cc b/chrome/browser/component_updater/registration.cc
+index c663018..f811f1c 100644
+--- a/chrome/browser/component_updater/registration.cc
++++ b/chrome/browser/component_updater/registration.cc
+@@ -156,11 +156,11 @@ void RegisterComponentsForUpdate() {
+   RegisterWidevineCdmComponent(cus);
+ #endif  // BUILDFLAG(ENABLE_WIDEVINE_CDM_COMPONENT)
+ 
+-#if BUILDFLAG(IS_ANDROID)
+-  if (!subresource_filter::IsInitializedFromConfig()) {
+-    RegisterSubresourceFilterComponent(cus);
+-  }
+-#endif // BUILDFLAG(IS_ANDROID)
++  // On Android the app signature covers the filter. Do not replace it
++  // with a different list from the component updater.
++#if !BUILDFLAG(IS_ANDROID)
++  RegisterSubresourceFilterComponent(cus);
++#endif
+   RegisterOnDeviceHeadSuggestComponent(
+       cus, g_browser_process->GetApplicationLocale());
+   RegisterOptimizationHintsComponent(cus);
+diff --git a/components/subresource_filter/content/browser/unindexed_ruleset_stream_generator.cc b/components/subresource_filter/content/browser/unindexed_ruleset_stream_generator.cc
+index 6a08c96..fb73c0d 100644
+--- a/components/subresource_filter/content/browser/unindexed_ruleset_stream_generator.cc
++++ b/components/subresource_filter/content/browser/unindexed_ruleset_stream_generator.cc
+@@ -13,10 +13,29 @@
+ #include "third_party/protobuf/src/google/protobuf/io/zero_copy_stream_impl_lite.h"
+ #include "ui/base/resource/resource_bundle.h"
+ 
++#if BUILDFLAG(IS_ANDROID)
++#include "base/android/apk_assets.h"
++#include "base/numerics/safe_conversions.h"
++#endif
++
+ namespace subresource_filter {
+ 
+ UnindexedRulesetStreamGenerator::UnindexedRulesetStreamGenerator(
+     const UnindexedRulesetInfo& ruleset_info) {
++#if BUILDFLAG(IS_ANDROID)
++  if (!ruleset_info.apk_asset.empty()) {
++    CHECK(ruleset_info.ruleset_path.empty() && !ruleset_info.resource_id);
++    base::MemoryMappedFile::Region region;
++    const int fd = base::android::OpenApkAsset(ruleset_info.apk_asset, &region);
++    if (fd < 0 || !apk_ruleset_.Initialize(base::File(fd), region)) {
++      return;
++    }
++    ruleset_size_ = apk_ruleset_.length();
++    ruleset_stream_ = std::make_unique<google::protobuf::io::ArrayInputStream>(
++        apk_ruleset_.data(), base::checked_cast<int>(ruleset_size_));
++    return;
++  }
++#endif
+   bool has_ruleset_file = !ruleset_info.ruleset_path.empty();
+ 
+   CHECK(has_ruleset_file || ruleset_info.resource_id);
+diff --git a/components/subresource_filter/content/browser/unindexed_ruleset_stream_generator.h b/components/subresource_filter/content/browser/unindexed_ruleset_stream_generator.h
+index 34d4dea..7a0cca6 100644
+--- a/components/subresource_filter/content/browser/unindexed_ruleset_stream_generator.h
++++ b/components/subresource_filter/content/browser/unindexed_ruleset_stream_generator.h
+@@ -10,6 +10,8 @@
+ #include <memory>
+ #include <sstream>
+ 
++#include "base/files/memory_mapped_file.h"
++
+ namespace base {
+ class FilePath;
+ }
+@@ -62,6 +64,9 @@ class UnindexedRulesetStreamGenerator {
+ 
+   int64_t ruleset_size_ = -1;
+ 
++  // Must outlive the protobuf stream referencing its bytes.
++  base::MemoryMappedFile apk_ruleset_;
++
+   // Used when the stream is generated from a file on disk.
+   std::unique_ptr<CopyingFileInputStream> copying_stream_;
+ 
+diff --git a/components/subresource_filter/core/browser/ruleset_version.h b/components/subresource_filter/core/browser/ruleset_version.h
+index 89a6c3a..3ab8a7f 100644
+--- a/components/subresource_filter/core/browser/ruleset_version.h
++++ b/components/subresource_filter/core/browser/ruleset_version.h
+@@ -37,16 +37,10 @@ struct UnindexedRulesetInfo {
+   // There is no ordering defined on versions.
+   std::string content_version;
+ 
+-  // The (optional) path to the file containing the unindexed subresource
+-  // filtering rules. One (but not both) of |ruleset_path| and |resource_id|
+-  // should be set.
++  // Exactly one source: file, grit resource, or uncompressed Android APK asset.
+   base::FilePath ruleset_path;
+-
+-  // The (optional) grit resource id containing the unindexed subresource
+-  // filtering rules, which if supplied is given to the ResourceBundle to
+-  // resolve to a string. One (but not both) of |ruleset_path| and |resource_id|
+-  // should be set.
+   int resource_id = 0;
++  std::string apk_asset;
+ 
+   // The (optional) path to a file containing the applicable license, which will
+   // be copied next to the indexed ruleset. For convenience, the lack of license
+diff --git a/vanadium/android_config/filter_lists/generate_ruleset.gni b/vanadium/android_config/filter_lists/generate_ruleset.gni
+index e51d4b4..b7e216b 100644
+--- a/vanadium/android_config/filter_lists/generate_ruleset.gni
++++ b/vanadium/android_config/filter_lists/generate_ruleset.gni
+@@ -46,7 +46,7 @@ template("generate_unindexed_ruleset_assets") {
+       "$root_out_dir/${invoker.asset_file_name}",
+     ]
+     renaming_destinations = [
+-      "../${invoker.asset_file_name}",
++      "${invoker.asset_file_name}",
+     ]
+     deps = [
+       ":${_compiled_action_target_name}",
