@@ -49,7 +49,11 @@ def bootstrap(workspace, lock):
     apply(src, inputs, chromium, series)
     link.symlink_to("titanium/vanadium", target_is_directory=True)
     (build_root / ".gclient").write_bytes(config)
-    return git(src, "rev-parse", "HEAD")
+    patched = git(src, "rev-parse", "HEAD")
+    (build_root / "bootstrap.json").write_text(json.dumps({
+        "chromium_base": chromium, "patched_head": patched,
+    }, indent=2) + "\n")
+    return patched
 
 
 def main():

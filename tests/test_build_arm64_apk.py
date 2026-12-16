@@ -1,0 +1,65 @@
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from tools import build_arm64_apk as tool
+from tools.prepare_upstream import ORIGINS
+
+
+class ApkDriverTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.src = self.root / "chromium" / "src"
+        self.filter_dir = self.src / "titanium" / "android_config" / "filter_lists"
+        self.filter_dir.mkdir(parents=True)
+        self.input = self.root / "inputs"
+        self.input.mkdir()
+        (self.root / "vanadium").symlink_to("titanium/vanadium")
+        self.lock = {n: {"url": ORIGINS[n], "commit": c * 40} for n, c in
+                     zip(("chromium", "vanadium", "titanium", "depot_tools"), "abcd")}
+        self.lock["chromium"]["version"] = "159.0.8154.58"
+        (self.src.parent / "bootstrap.json").write_text(json.dumps(
+            {"chromium_base": "a" * 40, "patched_head": "e" * 40}))
+        self.data = {".gclient": b"config", "reviewed-patch.sh": b"patch",
+                     "args.gn": b"gn", tool.FILTER: b"filters"}
+        for name, data in self.data.items():
+            (self.input / name).write_bytes(data)
+        (self.src.parent / ".gclient").write_bytes(self.data[".gclient"])
+        (self.input / "build-inputs.json").write_text(json.dumps(
+            {"sha256": {tool.FILTER: hashlib.sha256(b"filters").hexdigest()}}))
+
+    def invoke(self, runner):
+        with patch.object(tool, "verify_checkout"), patch.object(tool, "git", return_value=""), \
+             patch.object(tool, "git_bytes"), patch.object(tool, "reviewed_gclient", return_value=b"config"), \
+             patch.object(tool, "reviewed_script", return_value=b"patch"), \
+             patch.object(tool, "configure", return_value="gn"), \
+             patch.object(tool.subprocess, "run", side_effect=runner):
+            return tool.build(self.root, self.lock)
+
+    def test_runs_only_reviewed_sequence_and_arm64_target(self):
+        calls = []
+
+        def runner(args, **kwargs):
+            self.assertEqual(kwargs["env"]["DEPOT_TOOLS_UPDATE"], "0")
+            calls.append(Path(args[0]).name)
+            if "runhooks" in args:
+                self.assertEqual((self.filter_dir / tool.FILTER).read_bytes(), b"filters")
+            if args[0] == "bash":
+                self.assertEqual(kwargs["input"], b"patch")
+            if args[-1] == "chrome_public_apk":
+                output = self.src / tool.OUTPUT / "apks"
+                output.mkdir()
+                (output / "ChromePublic.apk").write_bytes(b"fixture apk")
+        apk = self.invoke(runner)
+        self.assertEqual(apk.name, "ChromePublic.apk")
+        self.assertEqual(calls, ["gclient", "gclient", "bash", "gn", "autoninja"])
+
+    def test_modified_filters_fail_before_running_any_tools(self):
+        (self.input / tool.FILTER).write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+            self.invoke(lambda *_, **__: self.fail("unexpected subprocess"))
