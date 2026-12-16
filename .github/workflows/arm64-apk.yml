@@ -1,10 +1,15 @@
-name: Inzy ARM64 test APK
+name: Inzy ARM64 build
 
 on:
   workflow_dispatch:
     inputs:
       build_arm64:
         description: Build on the dedicated Chromium runner
+        type: boolean
+        default: false
+
+      release_candidate:
+        description: Build with the distribution package ID, pending signing and review
         type: boolean
         default: false
 
@@ -47,11 +52,15 @@ jobs:
           fi
           cat "$RUNNER_TEMP/capacity.txt"
 
-      - name: Build and verify ARM64 test APK
+      - name: Build and verify ARM64 APK
+        env:
+          CANDIDATE: ${{ inputs.release_candidate }}
         run: |
           build="$RUNNER_TEMP/inzy-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           python3 -m tools.browser check
-          python3 -m tools.browser build "$build" --jobs 4
+          options=()
+          if [[ "$CANDIDATE" == true ]]; then options+=(--release-candidate); fi
+          python3 -m tools.browser build "$build" --jobs 4 "${options[@]}"
           mkdir -p "$RUNNER_TEMP/inzy-output"
           cp "$build/src/out/Inzy/apks/ChromePublic.apk" "$RUNNER_TEMP/inzy-output/Inzy-arm64.apk"
           cd "$RUNNER_TEMP/inzy-output"
@@ -61,6 +70,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           path: ${{ runner.temp }}/inzy-output/Inzy-arm64.apk
-          archive: false
+          name: inzy-arm64-${{ inputs.release_candidate && 'candidate' || 'test' }}
           if-no-files-found: error
           retention-days: 7

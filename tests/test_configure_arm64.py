@@ -1,6 +1,6 @@
 import unittest
 
-from tools.configure_arm64 import TEST_PACKAGE, configure
+from tools.configure_arm64 import RELEASE_PACKAGE, TEST_PACKAGE, configure
 
 PROFILE = """target_os = "android"
 is_desktop_android = true
@@ -16,6 +16,12 @@ class ConfigureArm64Tests(unittest.TestCase):
             '"io.github.jqssun.helium"', f'"{TEST_PACKAGE}"'
         )
         self.assertEqual(configure(PROFILE), expected)
+
+    def test_release_package_requires_explicit_selection(self):
+        self.assertIn(f'"{RELEASE_PACKAGE}"', configure(PROFILE, RELEASE_PACKAGE))
+        self.assertNotIn(TEST_PACKAGE, configure(PROFILE, RELEASE_PACKAGE))
+        with self.assertRaises(ValueError):
+            configure(PROFILE, "com.example.other")
 
     def test_rejects_changed_chromium_profile(self):
         with self.assertRaisesRegex(ValueError, "is_desktop_android"):

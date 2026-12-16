@@ -13,7 +13,7 @@ import urllib.request
 from xml.etree import ElementTree
 
 from tools import page_tools
-from tools.configure_arm64 import TEST_PACKAGE, configure as arm64_profile
+from tools.configure_arm64 import RELEASE_PACKAGE, TEST_PACKAGE, configure as arm64_profile
 from tools.prepare_upstream import ROOT, checkout, git, load_pin, verify_gitlink
 
 LOCK = json.loads((ROOT / "upstream.lock.json").read_text())
@@ -202,7 +202,7 @@ def brand(src, ti):
         file.write_bytes(re.sub(rb'Vanadium(?! Authors)', b'Inzy', data))
 
 
-def configure(src, ti, rules):
+def configure(src, ti, rules, package=TEST_PACKAGE):
     version = ".".join(line.split("=")[1] for line in (src / "chrome/VERSION").read_text().splitlines())
     require(version == LOCK["chromium"]["version"], "Chromium version mismatch")
     brand(src, ti)
@@ -213,10 +213,10 @@ def configure(src, ti, rules):
     require(code.count("INZY_FILTER_SHA256") == 1, "Missing filter version placeholder")
     process.write_text(code.replace("INZY_FILTER_SHA256", sha(rules)))
 
-    args = arm64_profile(git(ti, "show", "HEAD:args.gn"))
+    args = arm64_profile(git(ti, "show", "HEAD:args.gn"), package)
     args += "enable_android_secondary_abi = false\n"
     for flag in ['target_cpu = "arm64"', 'is_desktop_android = true', 'target_os = "android"',
-                 f'chrome_public_manifest_package = "{TEST_PACKAGE}"', 'enable_reporting = false']:
+                 f'chrome_public_manifest_package = "{package}"', 'enable_reporting = false']:
         require(flag in args.splitlines(), f"Missing GN argument {flag}")
     out = src / "out/Inzy"
     out.mkdir(parents=True, exist_ok=True)
@@ -234,6 +234,12 @@ def validate(src):
         ("chrome/android/java/src/org/chromium/chrome/browser/firstrun/FirstRunActivityBase.java",
          "DEFAULT_METRICS_AND_CRASH_REPORTING = false"),
         ("chrome/browser/chrome_browser_main.cc", "g_browser_process->subresource_filter_ruleset_service();"),
+        ("chrome/android/BUILD.gn", "//third_party/androidx:exoplayer_java"),
+        ("chrome/browser/android/tab_android.cc", "Java_TabImpl_onInzyMedia"),
+        ("chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java",
+         "@CalledByNative\n    @Deprecated\n    @Override\n    public boolean isIncognito()"),
+        ("components/omnibox/common/omnibox_features.cc",
+         "BASE_FEATURE(kOmniboxSiteSearch, enable_if(IS_ANDROID))"),
         ("chrome/android/BUILD.gn", "//vanadium/android_config/filter_lists:easylist_ruleset_assets"),
         ("components/subresource_filter/core/browser/subresource_filter_features.cc",
          "kPresetLiveRunOnAllSites, true"),
@@ -269,7 +275,7 @@ def validate(src):
         ElementTree.parse(src / "chrome/android" / file)
 
 
-def build(work, jobs):
+def build(work, jobs, package=TEST_PACKAGE):
     """Start only in a new directory. Never reset or clean an existing source tree."""
     work = work.resolve()
     require(not work.is_relative_to(ROOT), "Choose a build directory outside the repository")
@@ -301,7 +307,7 @@ def build(work, jobs):
         patches = sorted((ti / "vanadium/subprojects_patches" / name).glob("*.patch"))
         require(patches, f"No patches for {name}")
         apply(src / name, patches)
-    configure(src, ti, rules)
+    configure(src, ti, rules, package)
     subprocess.run(["build/install-build-deps.sh", "--android", "--no-prompt"],
                    cwd=src, env=env, check=True)
     subprocess.run(["gclient", "runhooks"], cwd=work, env=env, check=True)
@@ -315,8 +321,8 @@ def build(work, jobs):
     subprocess.run([sdk_tools / "apksigner", "verify", apk], env=env, check=True)
     badging = subprocess.check_output([sdk_tools / "aapt2", "dump", "badging", apk],
                                        text=True, env=env)
-    require(f"package: name='{TEST_PACKAGE}'" in badging, "Unexpected APK package")
-    print(f"Test APK: {apk}")
+    require(f"package: name='{package}'" in badging, "Unexpected APK package")
+    print(f"Built {package} for verification: {apk}")
 
 
 def verify_apk(apk):
@@ -341,13 +347,15 @@ def main():
     builder = commands.add_parser("build", help="Build an ARM64 APK on a Chromium builder")
     builder.add_argument("work", type=Path, help="A new directory outside the repository")
     builder.add_argument("--jobs", type=int, default=4)
+    builder.add_argument("--release-candidate", action="store_true",
+                         help="Use the distribution package ID. Requires independent signing.")
     args = parser.parse_args()
     if args.action == "check":
         CACHE.mkdir(parents=True, exist_ok=True)
         check(CACHE, upstream(CACHE), filters(CACHE), args.java)
     else:
         require(args.jobs > 0, "Jobs must be positive")
-        build(args.work, args.jobs)
+        build(args.work, args.jobs, RELEASE_PACKAGE if args.release_candidate else TEST_PACKAGE)
 
 
 if __name__ == "__main__":
