@@ -12,6 +12,8 @@
 
 ## Phase 1: audit and release prerequisites
 
+See the [baseline and dependency audit](phase-1-baseline-audit.md) for evidence and open release gates.
+
 Inventory existing Chromium, Vanadium and Titanium patches, dependencies, filter data and prospective model assets; distinguish inherited features from local changes and validate against Quetta-inspired requirements without copying Quetta assets. Audit attribution, redistribution and corresponding-source obligations. Keep private development history private. Document the evidence, implementation gaps and the privacy/security and regression gates before expanding feature scope.
 
 ## Phase 2: minimal native Android interface
