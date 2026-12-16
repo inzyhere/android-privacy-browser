@@ -50,14 +50,14 @@ class ApkDriverTest(unittest.TestCase):
             if "runhooks" in args:
                 self.assertEqual((self.filter_dir / tool.FILTER).read_bytes(), b"filters")
             if args[0] == "bash":
-                self.assertEqual(kwargs["input"], b"patch")
+                self.assertEqual(kwargs["input"], tool.VERSION_HELPER + b"patch")
             if args[-1] == "chrome_public_apk":
                 output = self.src / tool.OUTPUT / "apks"
                 output.mkdir()
                 (output / "ChromePublic.apk").write_bytes(b"fixture apk")
         apk = self.invoke(runner)
         self.assertEqual(apk.name, "ChromePublic.apk")
-        self.assertEqual(calls, ["gclient", "gclient", "bash", "gn", "autoninja"])
+        self.assertEqual(calls, ["ensure_bootstrap", "gclient", "gclient", "bash", "gn", "autoninja"])
 
     def test_modified_filters_fail_before_running_any_tools(self):
         (self.input / tool.FILTER).write_bytes(b"changed")
