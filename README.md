@@ -1,12 +1,12 @@
-# Indster for Android
+# Inzy Browser for Android
 
 An independent native Chromium browser for Android. Our priorities are a quiet, fast UI and privacy protections that work without add-ons. Chrome Web Store extensions are optional, not the basis of those protections.
 
-Indster is a work in progress, not a production release. The native Chromium patch base is pinned in `upstream.lock.json`. It is not a WebView wrapper. [Build and device checkpoint](docs/indster-checkpoint.md).
+Inzy is a work in progress, not a production release. The native Chromium patch base is pinned in `upstream.lock.json`. It is not a WebView wrapper. [Final Inzy blueprint](docs/inzy-blueprint.md) · [Build #7 checkpoint](docs/indster-checkpoint.md).
 
 ## Product scope
 
-- Bottom address bar, tabs, bookmarks, downloads and private browsing.
+- Single top address bar, tabs, bookmarks, downloads and private browsing.
 - Built-in ad and tracker blocking with a per-site switch; no sponsored exceptions.
 - HTTPS-first navigation and clear per-site permissions; keep Chromium's sandbox and certificate checks intact.
 - No account requirement, app ads, analytics, Wallet, Rewards or bundled extras.

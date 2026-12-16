@@ -3,7 +3,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from xml.etree import ElementTree
 
-from tools import apply_indster_labels as tool
+from tools import apply_browser_labels as tool
 
 
 class TestLabels(unittest.TestCase):
@@ -28,7 +28,7 @@ class TestLabels(unittest.TestCase):
         self.assertIn(b"<!-- Copyright The Titanium Authors -->", result)
         self.assertEqual(
             {node.attrib["name"]: node.text for node in ElementTree.fromstring(result)},
-            {key: "Indster" + suffix for key, suffix in tool.LABELS.items()},
+            {key: "Inzy" + suffix for key, suffix in tool.LABELS.items()},
         )
 
     def test_aborts_without_writing_on_drift(self):
