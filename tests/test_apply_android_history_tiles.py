@@ -12,6 +12,13 @@ class HistoryTilesOverlayTest(unittest.TestCase):
         self.root = Path(tmp.name)
         self.bridge = self.root / tool.BRIDGE
         self.bridge.parent.mkdir(parents=True)
+        self.top_sites = self.root / tool.TOP_SITES
+        self.ntp_utils = self.root / tool.NTP_UTILS
+        for path, anchor in (
+            (self.top_sites, tool.TOP_SITES_ANCHOR), (self.ntp_utils, tool.NTP_UTILS_ANCHOR)
+        ):
+            path.parent.mkdir(parents=True)
+            path.write_text(anchor + "\n")
 
     def test_restricts_the_native_callback_and_keeps_surrounding_code(self):
         self.bridge.write_text("/* upstream notice */\n" + tool.ANCHOR + "// JNI output\n")
@@ -30,3 +37,23 @@ class HistoryTilesOverlayTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "review the upstream rebase"):
                     tool.apply(self.root)
                 self.assertEqual(self.bridge.read_text(), fixture)
+
+    def test_repeat_queries_are_disabled_only_on_android(self):
+        self.bridge.write_text(tool.ANCHOR)
+        tool.apply(self.root)
+        result = self.top_sites.read_text()
+        self.assertIn("BUILDFLAG(IS_ANDROID) ||", result)
+        self.assertIn("!base::FeatureList::IsEnabled(kOrganicRepeatableQueries)", result)
+
+    def test_android_uses_neither_aurora_ai_shortcut_layout(self):
+        self.bridge.write_text(tool.ANCHOR)
+        tool.apply(self.root)
+        self.assertEqual(self.ntp_utils.read_text(), tool.NTP_UTILS_REPLACEMENT + "\n")
+
+    def test_java_anchor_drift_leaves_native_sources_untouched(self):
+        self.bridge.write_text(tool.ANCHOR)
+        self.ntp_utils.write_text("changed upstream")
+        with self.assertRaisesRegex(ValueError, "NewTabPageUtils.java"):
+            tool.apply(self.root)
+        self.assertEqual(self.bridge.read_text(), tool.ANCHOR)
+        self.assertEqual(self.top_sites.read_text(), tool.TOP_SITES_ANCHOR + "\n")
