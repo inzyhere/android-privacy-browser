@@ -32,7 +32,7 @@ def git_bytes(path, object_name):
     )
 
 
-def stage(checkout, destination, lock):
+def stage(checkout, destination, lock, *, filter_data=None):
     _, titanium = load_pin(lock, "titanium")
     _, vanadium = load_pin(lock, "vanadium")
     depot_url, depot_commit = load_pin(lock, "depot_tools")
@@ -57,6 +57,8 @@ def stage(checkout, destination, lock):
         "args.gn": configure(git_bytes(checkout, f"{titanium}:args.gn").decode()).encode(),
         "reviewed-patch.sh": reviewed_script(git_bytes(checkout, f"{titanium}:patch.sh")),
     }
+    if filter_data is not None:
+        inputs["filter_lists_easylist.txt"] = filter_data
     subprocess.run(["bash", "-n"], input=inputs["reviewed-patch.sh"], check=True)
     manifest = {
         "target": lock["target"],
