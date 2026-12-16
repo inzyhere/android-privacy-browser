@@ -58,3 +58,11 @@ python3 -m tools.bootstrap_chromium /path/to/prepared-workspace
 ```
 
 This checks host requirements before fetching Chromium, verifies the pinned tool and patch checkouts, and installs only the reviewed gclient configuration after patch application. It assumes a new `chromium/` directory. If bootstrap fails after creating that directory, keep it for logs or retry in a new workspace. Bootstrap does not sync dependencies, execute hooks, run the final Titanium patch script, or generate an APK.
+
+After a successful bootstrap, and on a supported Linux builder with Chromium's documented Android build prerequisites already installed, run:
+
+```sh
+python3 -m tools.build_arm64_apk /path/to/prepared-workspace
+```
+
+This verifies the checkout and build inputs, syncs dependencies, supplies the reviewed filter data, runs the staged Titanium patch and builds the ARM64 APK target only. It does not run a package manager, sign a release, or publish anything. If a stage fails, preserve the logs and use a fresh workspace for a clean retry. The build command still requires an end-to-end run on a qualifying host before treating its output as installable.
