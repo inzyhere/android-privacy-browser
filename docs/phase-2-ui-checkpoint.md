@@ -15,3 +15,10 @@ Verify the first render after updating an existing profile (an old Top Sites cac
 ## Native toolbar placement
 
 The Android browser now takes Chromium's native top-toolbar path regardless of a legacy bottom preference. Main Settings and Appearance use the same eligibility gate, including their search indexes, so they do not advertise an inactive position setting; the previous preference is not deleted or migrated. The policy does not remove bottom browser controls used for other purposes or change address-bar behavior in the page. The New Tab Page duplicate search box/logo still needs a separate focus and accessibility pass. Verify live layout, rotation, keyboard focus, long-press, tab switcher, settings search, and a profile upgraded from a bottom-position build before device sign-off.
+
+
+## Native New Tab page without a provider logo
+
+The regular native New Tab page no longer starts its logo/Doodle coordinator or treats the search provider as having a display logo. This keeps the logo stub uninflated and uses Chromium's built-in no-logo spacing while preserving the selected provider, search routing and its identity in the address bar. The duplicate search box is deliberately unchanged in this slice.
+
+For the next slice, keep the top omnibox on the regular toolbar drawing/focus path instead of asking it to animate toward a hidden fakebox. Review both ToolbarPhone animation modes and the toolbar's New Tab delegate before hiding the in-page view; check keyboard and TalkBack access. Verify that no logo or blank logo space appears on Android with different default providers and on rotation.
