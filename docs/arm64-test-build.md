@@ -8,10 +8,12 @@ python3 -m tools.configure_arm64 /path/to/pinned-titanium > /path/to/test-args.g
 
 The profile retains Chromium's Android extension-capable configuration and replaces only the ABI and package identifier. The isolated test package is intended to coexist with upstream Titanium; Android package and signature verification are still required. This step does not run GN, sign a binary, or build an APK.
 
-To stage both inputs together from the pinned Git objects (ignoring edits to their working copies):
+To stage build inputs together from the pinned Git objects (ignoring edits to their working copies):
 
 ```sh
 python3 -m tools.stage_arm64_inputs /path/to/pinned-titanium /path/to/new-build-inputs
 ```
 
-The new directory contains the isolated `args.gn`, the reviewed `reviewed-patch.sh`, and a manifest recording the commits and both output hashes. The patch script is syntax-checked, not run. This is not an APK: a separate build driver must verify pinned Chromium and toolchain revisions, and apply the staged patch instead of Titanium's original script. Run the host preflight against the Chromium workspace before cloning or compiling Chromium.
+The new directory contains the isolated `args.gn`, the reviewed `reviewed-patch.sh`, and a manifest recording the commits and hashes for all staged files. The patch script is syntax-checked, not run. This is not an APK: a separate build driver must verify pinned Chromium and toolchain revisions, and apply the staged patch instead of Titanium's original script. Run the host preflight against the Chromium workspace before cloning or compiling Chromium.
+
+The staged `.gclient` retains the upstream dependency configuration and Vanadium subproject patches. It removes the companion extension download and live filter-list downloads. Before compiling, provide checksum-verified filter snapshots at `src/titanium/android_config/filter_lists/filter_lists_easylist.txt`; preserve built-in blocking independently of extensions. The lock identifies Chromium by commit, with the release tag for reference. A future driver must fetch and check out that commit rather than trusting the tag, verify the toolchain and filter data, and use this generated configuration rather than upstream's working copy.

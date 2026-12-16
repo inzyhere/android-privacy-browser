@@ -21,6 +21,7 @@ class StageTest(unittest.TestCase):
         self.lock = {
             "target": "android-arm64",
             "titanium": {"url": ORIGINS["titanium"], "commit": self.titanium},
+            "chromium": {"url": ORIGINS["chromium"], "version": "159.0.8154.58", "commit": "d" * 40},
             "vanadium": {"url": ORIGINS["vanadium"], "commit": self.vanadium},
         }
         self.gn = b'target_os = "android"\nis_desktop_android = true\ntarget_cpu = "arm"\nchrome_public_manifest_package = "io.github.jqssun.helium"\n'
@@ -32,7 +33,8 @@ class StageTest(unittest.TestCase):
         ]
         with patch.object(staging, "git", side_effect=git) as read_git, \
              patch("tools.prepare_upstream.git", read_git), \
-             patch.object(staging, "git_bytes", side_effect=[self.gn, script]) as read, \
+             patch.object(staging, "git_bytes", side_effect=[b"config", self.gn, script]) as read, \
+             patch.object(staging, "reviewed_gclient", return_value=b"reviewed-config"), \
              patch.object(staging, "reviewed_script", side_effect=lambda data: data):
             staging.stage(self.checkout, self.destination, self.lock)
             read.assert_any_call(self.checkout, f"{self.titanium}:patch.sh")
@@ -43,6 +45,8 @@ class StageTest(unittest.TestCase):
         profile = (self.destination / "args.gn").read_text()
         self.assertIn('target_cpu = "arm64"', profile)
         self.assertIn(staging.TEST_PACKAGE, profile)
+        self.assertEqual(manifest["chromium"], self.lock["chromium"])
+        self.assertEqual((self.destination / ".gclient").read_bytes(), b"reviewed-config")
         for filename, expected in manifest["sha256"].items():
             self.assertEqual(hashlib.sha256((self.destination / filename).read_bytes()).hexdigest(), expected)
 
@@ -58,3 +62,7 @@ class StageTest(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             self.stage()
         self.assertEqual(sentinel.read_text(), "keep")
+
+    def test_rejects_unreviewed_gclient(self):
+        with self.assertRaisesRegex(ValueError, "Unreviewed .gclient"):
+            staging.reviewed_gclient(b"hooks = []\n")

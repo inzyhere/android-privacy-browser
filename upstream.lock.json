@@ -7,5 +7,10 @@
     "url": "https://github.com/GrapheneOS/Vanadium.git",
     "commit": "f776abbd70ba23ec3f1b4943254455f288e70e02"
   },
-  "target": "android-arm64"
+  "target": "android-arm64",
+  "chromium": {
+    "url": "https://chromium.googlesource.com/chromium/src.git",
+    "version": "159.0.8154.58",
+    "commit": "dddaafb376caed960222ec039fe068737c3bb2db"
+  }
 }
