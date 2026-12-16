@@ -25,3 +25,11 @@ python3 -m tools.assemble_filter_input /path/to/filter-snapshots /path/to/filter
 ```
 
 The lock maps `antiadblockfilters.txt`, `easylist.txt` and `easyprivacy.txt` to SHA-256 digests of the individual files. Keep the immutable source references and license notices with the approved lock. The tool checks each file before writing, preserves the upstream merge order, and prints the combined digest. It does not download or refresh lists, and the repository does not yet include an approved production snapshot lock. The resulting file is the browser's native filter input, not an extension.
+
+Fetch depot_tools at the recorded commit into a separate new checkout:
+
+```sh
+python3 tools/prepare_upstream.py --depot-tools-only /path/to/new-depot-tools
+```
+
+The command checks the exact revision without running depot_tools. At build time use the verified checkout and set `DEPOT_TOOLS_UPDATE=0` for all tool invocations so the wrappers do not replace the pinned revision. This pin has not been validated by running a Chromium compile; it does not freeze every bootstrap or DEPS artifact.
