@@ -25,6 +25,14 @@ class ApkDriverTest(unittest.TestCase):
         self.bridge = self.src / tool.apply_android_history_tiles.BRIDGE
         self.bridge.parent.mkdir(parents=True)
         self.bridge.write_text(tool.apply_android_history_tiles.ANCHOR)
+        overlay = tool.apply_android_history_tiles
+        for relative_path, anchor in (
+            (overlay.TOP_SITES, overlay.TOP_SITES_ANCHOR),
+            (overlay.NTP_UTILS, overlay.NTP_UTILS_ANCHOR),
+        ):
+            target = self.src / relative_path
+            target.parent.mkdir(parents=True)
+            target.write_text(anchor)
         self.filter_dir = self.src / "titanium" / "android_config" / "filter_lists"
         self.filter_dir.mkdir(parents=True)
         self.input = self.root / "inputs"

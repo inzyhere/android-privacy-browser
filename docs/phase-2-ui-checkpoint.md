@@ -3,3 +3,10 @@
 The first change limits what the Android native Most Visited JNI bridge returns, using Chromium's existing ranked data. It admits at most eight HTTP(S) Top Sites entries with a positive recorded visit count. This excludes native popular/enterprise/custom/homepage entries and unvisited prepopulated pages; it does not add a new history store or touch Web Store extension paths. Chromium's factory does not create a MostVisitedSites instance for an off-the-record profile.
 
 This is a **source-only** increment. It does not guarantee all rendered New Tab Page tiles are history-only: other UI code can add shortcuts after this callback, and the upstream history service may include past search URLs. Follow-up work: audit the Java tile insertion and native-vs-WebUI route, remove any promotional/personal-query suggestions, keep one top omnibox and remove the duplicate NTP search/logo without breaking focus/accessibility. Validate clearing history, private mode, fresh profile without filler, rendering at eight, theme changes and process restart on Android before calling the home screen done.
+
+
+## Repeat searches and Android shortcut layouts
+
+The same guarded pre-GN overlay now skips the separate repeated-query request on Android. Ordinary history ranking and Chromium's existing current-provider search-results exclusion remain unchanged. Desktop retains the upstream feature check. The native Java NTP uses the default Aurora V2 layout instead of the inside-grid AI Mode tile or beside-grid shortcut. This is not a blanket removal of all provider controls or promotional modules.
+
+Verify the first render after updating an existing profile (an old Top Sites cache may temporarily contain previously generated query tiles), changed or custom search providers, fresh and cleared history, private-tab isolation, and visible controls on Android. Remaining: top omnibox and duplicate search/logo, other NTP module and alternate route review, and themes. No APK or runtime verification in this change.
