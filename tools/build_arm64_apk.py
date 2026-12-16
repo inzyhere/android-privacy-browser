@@ -7,7 +7,12 @@ from pathlib import Path
 import subprocess
 import sys
 
-from tools import apply_android_history_tiles, apply_browser_labels, apply_top_omnibox
+from tools import (
+    apply_android_history_tiles,
+    apply_android_ntp_logo_policy,
+    apply_browser_labels,
+    apply_top_omnibox,
+)
 from tools.apply_vanadium_series import verify_checkout
 from tools.configure_arm64 import configure
 from tools.prepare_extension_policy import reviewed_script
@@ -85,6 +90,7 @@ def build(workspace, lock):
     apply_browser_labels.apply(src)
     apply_android_history_tiles.apply(src)
     apply_top_omnibox.apply(src)
+    apply_android_ntp_logo_policy.apply(src)
     (out / "args.gn").write_bytes(reviewed["args.gn"])
     subprocess.run([str(depot / "gn"), "gen", OUTPUT], cwd=src, env=env, check=True)
     subprocess.run([str(depot / "autoninja"), "-C", OUTPUT, "chrome_public_apk"],
