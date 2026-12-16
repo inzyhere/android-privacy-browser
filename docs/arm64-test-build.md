@@ -42,4 +42,11 @@ python3 -m tools.prepare_arm64_workspace /path/to/new-workspace /path/to/filter-
 
 This verifies local filters first, then fetches the pinned Titanium, Vanadium and depot_tools checkouts. It stages the filter input with the reviewed config and records its hash in the same manifest. A failed fetch may leave an incomplete workspace; use a new destination when retrying. Treat the workspace as prepared only when the command succeeds and `inputs/build-inputs.json` exists. Before fetching Chromium and its dependencies or compiling, run the host preflight against the workspace. This command does not install packages, sign, compile, or publish anything.
 
-The workspace also stages `inputs/vanadium-series/`: it selects the pinned top-level patches in filename order, applies the same exclusions and text substitutions as the reviewed Titanium build, and records each patch's digest. The original Vanadium checkout is left unchanged. This prepares a patch series, but does not yet verify that it applies to Chromium or run `git am`.
+The workspace also stages `inputs/vanadium-series/`: it selects the pinned top-level patches in filename order, applies the same exclusions and text substitutions as the reviewed Titanium build, and records each patch's digest. The original Vanadium checkout is left unchanged. Staging does not apply the patch series. Once a separate Chromium checkout exists at the pinned commit under `workspace/chromium/src`, apply the series to that clean, detached checkout:
+
+
+```sh
+python3 -m tools.apply_vanadium_series /path/to/workspace
+```
+
+This compares every staged patch to the pinned Vanadium Git objects and applies the matching bytes in filename order. It aborts its own patch operation on conflict. It has been tested against a local Git fixture, not against the full Chromium checkout. Dependency sync, the reviewed Titanium patch, and the APK build are separate steps.
