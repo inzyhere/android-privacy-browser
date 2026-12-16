@@ -15,6 +15,8 @@ from tools.stage_arm64_inputs import git_bytes, reviewed_gclient
 
 OUTPUT = "out/PrivacyArm64"
 FILTER = "filter_lists_easylist.txt"
+# The upstream entry point defines this helper before sourcing patch.sh.
+VERSION_HELPER = b"version_lt() {\n  [ \"$1\" != \"$2\" ] && [ \"$(printf '%s\\n%s\\n' \"$1\" \"$2\" | sort -V | head -n1)\" = \"$1\" ]\n}\n"
 
 
 def build(workspace, lock):
@@ -64,8 +66,12 @@ def build(workspace, lock):
     out.mkdir(parents=True, exist_ok=False)
     env = dict(os.environ, DEPOT_TOOLS_UPDATE="0", SCRIPT_DIR=str(titanium),
                VERSION=lock["chromium"]["version"])
+    env.setdefault("GIT_COMMITTER_NAME", "Indster Build")
+    env.setdefault("GIT_COMMITTER_EMAIL", "build@localhost")
     env.pop("GCLIENT_FILE", None)
     env["PATH"] = str(depot) + os.pathsep + os.environ.get("PATH", os.defpath)
+    subprocess.run([str(depot / "ensure_bootstrap")], cwd=root, env=env, check=True)
+    verify_checkout(depot, depot_pin)
     subprocess.run([str(depot / "gclient"), "sync", "--no-history", "--nohooks"],
                    cwd=root, env=env, check=True)
     verify_checkout(src, patched)
@@ -73,7 +79,7 @@ def build(workspace, lock):
     with verified_filter.open("xb") as output:
         output.write(filters)
     subprocess.run([str(depot / "gclient"), "runhooks"], cwd=root, env=env, check=True)
-    subprocess.run(["bash", "-e", "-s"], input=reviewed["reviewed-patch.sh"],
+    subprocess.run(["bash", "-e", "-s"], input=VERSION_HELPER + reviewed["reviewed-patch.sh"],
                    cwd=src, env=env, check=True)
     (out / "args.gn").write_bytes(reviewed["args.gn"])
     subprocess.run([str(depot / "gn"), "gen", OUTPUT], cwd=src, env=env, check=True)
