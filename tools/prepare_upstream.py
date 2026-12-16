@@ -8,6 +8,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGINS = {
+    "chromium": "https://chromium.googlesource.com/chromium/src.git",
     "titanium": "https://github.com/jqssun/android-titanium-browser.git",
     "vanadium": "https://github.com/GrapheneOS/Vanadium.git",
 }
