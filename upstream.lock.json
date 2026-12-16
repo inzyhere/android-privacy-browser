@@ -1,0 +1,11 @@
+{
+  "titanium": {
+    "url": "https://github.com/jqssun/android-titanium-browser.git",
+    "commit": "bb64dfe8acd06967aeaaf2a71d05a5b23f7987ae"
+  },
+  "vanadium": {
+    "url": "https://github.com/GrapheneOS/Vanadium.git",
+    "commit": "f776abbd70ba23ec3f1b4943254455f288e70e02"
+  },
+  "target": "android-arm64"
+}
