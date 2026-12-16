@@ -1,61 +1,24 @@
-diff --git a/chrome/android/java/res/layout/new_tab_page_layout.xml b/chrome/android/java/res/layout/new_tab_page_layout.xml
-index da618ee..28e8173 100644
---- a/chrome/android/java/res/layout/new_tab_page_layout.xml
-+++ b/chrome/android/java/res/layout/new_tab_page_layout.xml
-@@ -26,12 +26,53 @@ found in the LICENSE file.
-         android:layout_height="wrap_content"
-         android:layout="@layout/logo_view_layout" />
+diff --git a/chrome/android/java/res/layout/mv_tiles_layout.xml b/chrome/android/java/res/layout/mv_tiles_layout.xml
+index f573311..c38ff06 100644
+--- a/chrome/android/java/res/layout/mv_tiles_layout.xml
++++ b/chrome/android/java/res/layout/mv_tiles_layout.xml
+@@ -8,14 +8,14 @@ found in the LICENSE file.
+ <HorizontalScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+-    android:background="@drawable/home_surface_ui_background"
+     android:paddingTop="@dimen/mvt_container_top_padding"
+     android:paddingBottom="@dimen/mvt_container_bottom_padding"
++    android:fillViewport="true"
+     android:scrollbars="none">
  
-+    <TextView
-+        android:layout_width="wrap_content"
-+        android:layout_height="wrap_content"
-+        android:layout_marginTop="48dp"
-+        android:layout_marginBottom="24dp"
-+        android:drawableTop="@mipmap/app_icon"
-+        android:drawablePadding="10dp"
-+        android:fontFamily="sans-serif-medium"
-+        android:gravity="center"
-+        android:letterSpacing="0.04"
-+        android:text="@string/app_name"
-+        android:textColor="?android:attr/textColorPrimary"
-+        android:textSize="26sp" />
-+
-     <!-- Search box -->
-     <ViewStub
-         android:id="@+id/search_box_stub"
-         android:layout_width="match_parent"
-         android:layout_height="wrap_content" />
- 
-+    <LinearLayout
-+        android:layout_width="match_parent"
-+        android:layout_height="wrap_content"
-+        android:layout_marginHorizontal="16dp"
-+        android:layout_marginTop="12dp"
-+        android:gravity="center"
-+        android:orientation="horizontal">
-+        <Button
-+            android:id="@+id/inzy_bookmarks"
-+            style="?android:attr/borderlessButtonStyle"
-+            android:layout_width="0dp"
-+            android:layout_height="wrap_content"
-+            android:layout_weight="1"
-+            android:minHeight="48dp"
-+            android:text="@string/menu_bookmarks"
-+            android:textAllCaps="false" />
-+        <Button
-+            android:id="@+id/inzy_private"
-+            style="?android:attr/borderlessButtonStyle"
-+            android:layout_width="0dp"
-+            android:layout_height="wrap_content"
-+            android:layout_weight="1"
-+            android:minHeight="48dp"
-+            android:text="@string/menu_new_incognito_tab"
-+            android:textAllCaps="false" />
-+    </LinearLayout>
-+
-     <!-- Composeplate / "AI Mode" -->
-     <ViewStub
-         android:id="@+id/composeplate_view_stub"
+   <org.chromium.chrome.browser.suggestions.tile.MostVisitedTilesLayout
+       android:id="@+id/mv_tiles_layout"
+       android:layout_width="wrap_content"
+-      android:layout_height="match_parent"
++      android:layout_height="wrap_content"
+       android:orientation="horizontal" />
+ </HorizontalScrollView>
 diff --git a/chrome/android/java/res/values/ids.xml b/chrome/android/java/res/values/ids.xml
 index 7714c85..510c064 100644
 --- a/chrome/android/java/res/values/ids.xml
@@ -112,24 +75,161 @@ index 46211ef..d2fe70c 100644
          if (id == R.id.new_tab_menu_id) {
              if (!mTabModelSelector.isTabStateInitialized()) {
                  RecordUserAction.record("MobileMenuNewTab.BeforeTabRestore");
-diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java
-index 384af64..d09e34e 100644
---- a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java
-+++ b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java
-@@ -439,6 +439,13 @@ public class NewTabPageCoordinator implements ModuleDelegateHost {
-             mUiConfig.updateDisplayStyle();
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java
+index fe4dc1a..52dfa51 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java
+@@ -277,8 +277,8 @@ public class NewTabPage
+ 
+         @Override
+         public boolean isLocationBarShownInNtp() {
+-            if (mIsDestroyed) return false;
+-            return isInSingleUrlBarMode() && !mNewTabPageCoordinator.urlFocusAnimationsDisabled();
++            // The address field stays in the toolbar, including on the new tab page.
++            return false;
          }
  
-+        View privateTab = mNewTabPageLayout.findViewById(R.id.inzy_private);
-+        privateTab.setVisibility(mIsIncognitoModeEnabled ? View.VISIBLE : View.GONE);
-+        privateTab.setOnClickListener(this::onIncognitoButtonClicked);
-+        mNewTabPageLayout.findViewById(R.id.inzy_bookmarks).setOnClickListener(
-+                v -> mManager.loadUrl(new LoadUrlParams("chrome://bookmarks/"),
-+                        mProfile.isOffTheRecord()));
+         @Override
+@@ -948,7 +948,7 @@ public class NewTabPage
+ 
+     /** Updates the search provider params. */
+     private void updateSearchProvider() {
+-        mSearchProviderHasLogo = mTemplateUrlService.doesDefaultSearchEngineHaveLogo();
++        mSearchProviderHasLogo = false;
+         mIsDefaultSearchEngineGoogle = mTemplateUrlService.isDefaultSearchEngineGoogle();
+     }
+ 
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java
+index 384af64..ed138d1 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java
+@@ -454,8 +454,9 @@ public class NewTabPageCoordinator implements ModuleDelegateHost {
+         mModel.set(NewTabPageLayoutProperties.SEARCH_BOX_VIEW, mNtpSearchBox.getView());
+ 
+         updateSearchBoxTwoSideMargin();
+-        initializeLogoCoordinator();
+-        setSearchProviderInfo(searchProviderHasLogo, searchProviderIsGoogle);
++        // Retain the coordinator for lifecycle and focus callbacks, without a second input.
++        mNtpSearchBox.getView().setVisibility(View.GONE);
++        setSearchProviderInfo(false, searchProviderIsGoogle);
+         initializeMostVisitedTilesCoordinator(
+                 mProfile, lifecycleDispatcher, tileGroupDelegate, touchEnabledDelegate);
+ 
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageUtils.java b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageUtils.java
+index 86793e9..f537ee8 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageUtils.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageUtils.java
+@@ -157,10 +157,7 @@ public class NewTabPageUtils {
+ 
+     /** Returns the {@link LayoutType} for NTP Aurora V2. */
+     public static @LayoutType int getLayoutTypeForAuroraV2() {
+-        if (!isNtpAuroraV2Enabled()) {
+-            return LayoutType.DEFAULT;
+-        }
+-        return ChromeFeatures.NtpAuroraV2LayoutType.getValue();
++        return LayoutType.REMOVE;
+     }
+ 
+     /** Returns whether the beside-MVT layout is enabled. */
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java
+index 137eca9..c5c0bf7 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesLayout.java
+@@ -13,7 +13,6 @@ import android.widget.HorizontalScrollView;
+ 
+ import androidx.annotation.Px;
+ 
+-import org.chromium.build.annotations.Initializer;
+ import org.chromium.build.annotations.NullMarked;
+ import org.chromium.build.annotations.Nullable;
+ import org.chromium.chrome.R;
+@@ -184,27 +183,41 @@ public class MostVisitedTilesLayout extends TilesLinearLayout {
+                 };
+     }
+ 
++    private static final int COLUMNS = 4;
++    private int mRowHeight;
++    private int mCellWidth;
 +
-         ViewStub searchBoxStub = mNewTabPageLayout.findViewById(R.id.search_box_stub);
-         mNtpSearchBox =
-                 NtpSearchBoxFactory.createSearchBox(
+     @Override
+-    @Initializer
+     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+-        if (mIsLff) {
+-            updateEdgeMarginLff(MeasureSpec.getSize(widthMeasureSpec));
++        // HorizontalScrollView measures without a width constraint first. fillViewport then
++        // provides the exact viewport, so the grid also follows split-screen and rotation.
++        int width = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED
++                ? 0 : MeasureSpec.getSize(widthMeasureSpec);
++        mCellWidth = width == 0 ? mTileViewWidth
++                : Math.min(width / COLUMNS, mTileViewWidth + mIntervalPaddingsTablet);
++        mRowHeight = 0;
++        for (int i = 0; i < getTileCount(); ++i) {
++            TileView tile = getTileAt(i);
++            tile.measure(MeasureSpec.makeMeasureSpec(mCellWidth, MeasureSpec.EXACTLY),
++                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
++            mRowHeight = Math.max(mRowHeight, tile.getMeasuredHeight());
+         }
+-        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
++        int rows = (getTileCount() + COLUMNS - 1) / COLUMNS;
++        setMeasuredDimension(width, resolveSize(rows * mRowHeight, heightMeasureSpec));
+     }
+ 
+     @Override
+     public void onLayout(boolean changed, int left, int top, int right, int bottom) {
+-        super.onLayout(changed, left, top, right, bottom);
+-        if (mTileToMoveInViewIdx != null) {
+-            Integer scrollXPx = getScrollXToMakeTileVisible(mTileToMoveInViewIdx);
+-            if (scrollXPx != null) {
+-                HorizontalScrollView parent = (HorizontalScrollView) getParent();
+-                parent.smoothScrollTo(scrollXPx.intValue(), 0);
+-            }
+-            mTileToMoveInViewIdx = null;
++        int start = (right - left - COLUMNS * mCellWidth) / 2;
++        for (int i = 0; i < getTileCount(); ++i) {
++            TileView tile = getTileAt(i);
++            int col = i % COLUMNS;
++            if (getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) col = COLUMNS - 1 - col;
++            int x = start + col * mCellWidth;
++            int y = (i / COLUMNS) * mRowHeight;
++            tile.layout(x, y, x + mCellWidth, y + tile.getMeasuredHeight());
+         }
+-
++        mTileToMoveInViewIdx = null;
+         if (mTriggerIphTask != null) {
+             mTriggerIphTask.run();
+             mTriggerIphTask = null;
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesMediator.java b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesMediator.java
+index 0d97ac4..f898631 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesMediator.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/MostVisitedTilesMediator.java
+@@ -147,7 +147,7 @@ public class MostVisitedTilesMediator implements TileGroup.Observer {
+                         new TileDragDelegateImpl(mMvTilesLayout),
+                         /* observer= */ this,
+                         offlinePageBridge);
+-        mTileGroup.startObserving(SuggestionsConfig.MAX_TILE_COUNT);
++        mTileGroup.startObserving(8);
+     }
+ 
+     /* TileGroup.Observer implementation. */
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java
+index 0828a59..4094bef 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/suggestions/tile/TileRenderer.java
+@@ -334,13 +334,7 @@ public class TileRenderer {
+     }
+ 
+     boolean shouldShowAddNewButton(List<Tile> sectionTiles) {
+-        if (sectionTiles.isEmpty()) {
+-            // Still show the Add Custom Link Button, even if no suggestions exist. We might make
+-            // this configurable.
+-            return true;
+-        }
+-
+-        return TileUtils.customTileCountIsUnderLimit(sectionTiles);
++        return false;
+     }
+ 
+     TileView buildAddCustomLinksButton(
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
 index 1902d3e..7018565 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
@@ -178,19 +278,6 @@ index 1902d3e..7018565 100644
          mUpdateMenuItemVisible = shouldShowUpdateMenuItem();
          Profile profile = getProfileFromTabModel();
          if (mUpdateMenuItemVisible) {
-diff --git a/chrome/browser/ntp_customization/java/src/org/chromium/chrome/browser/ntp_customization/NtpCustomizationConfigManager.java b/chrome/browser/ntp_customization/java/src/org/chromium/chrome/browser/ntp_customization/NtpCustomizationConfigManager.java
-index 3a95f13..0910e96 100644
---- a/chrome/browser/ntp_customization/java/src/org/chromium/chrome/browser/ntp_customization/NtpCustomizationConfigManager.java
-+++ b/chrome/browser/ntp_customization/java/src/org/chromium/chrome/browser/ntp_customization/NtpCustomizationConfigManager.java
-@@ -210,7 +210,7 @@ public class NtpCustomizationConfigManager {
- 
-         mIsMvtToggleOn =
-                 ChromeSharedPreferences.getInstance()
--                        .readBoolean(ChromePreferenceKeys.IS_MVT_VISIBLE, true);
-+                        .readBoolean(ChromePreferenceKeys.IS_MVT_VISIBLE, false);
-     }
- 
-     @VisibleForTesting
 diff --git a/chrome/browser/profiles/profile.cc b/chrome/browser/profiles/profile.cc
 index 8f61c25..1114285 100644
 --- a/chrome/browser/profiles/profile.cc
@@ -221,44 +308,6 @@ index c6feb31..ca89aac 100644
        <message name="IDS_MENU_EXTENSIONS_MENU" desc="Menu item for opening the Extensions Menu (i.e. the puzzle icon menu). [CHAR_LIMIT=27]">
          Open extensions menu
        </message>
-diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/settings/AddressBarPreference.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/settings/AddressBarPreference.java
-index 1f79e58..e199069 100644
---- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/settings/AddressBarPreference.java
-+++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/settings/AddressBarPreference.java
-@@ -48,10 +48,9 @@ public class AddressBarPreference extends ContainedRadioButtonGroupPreference
-     private RadioButtonWithDescription mBottomButton;
-     private @HighlightedOption int mHighlightedOption;
- 
--    // We choose this as a "default return value" because top omnibox is the default today. Choose
--    // TOP_SETTINGS because TOP_LONG_PRESS causes an animation (see ToolbarPositionController).
-+    // Default to the reachable position without running the long-press animation.
-     private static final @ToolbarPositionAndSource int DEFAULT_POSITION_AND_SOURCE =
--            ToolbarPositionAndSource.TOP_SETTINGS;
-+            ToolbarPositionAndSource.BOTTOM_SETTINGS;
- 
-     public AddressBarPreference(Context context, AttributeSet attrs) {
-         super(context, attrs);
-@@ -95,8 +94,7 @@ public class AddressBarPreference extends ContainedRadioButtonGroupPreference
- 
-     /**
-      * Returns whether the toolbar is user-configured to show on top. If no value has been set
--     * explicitly by the user a default param is used. The value of the default param is
--     * configurable for experimental purposes but defaults to top.
-+     * explicitly by the user, default to bottom.
-      */
-     public static boolean isToolbarConfiguredToShowOnTop() {
-         // enumToBoolean is true if position is bottom, but this method wants whether it's on top.
-@@ -255,7 +253,8 @@ public class AddressBarPreference extends ContainedRadioButtonGroupPreference
-     }
- 
-     private static @ToolbarPositionAndSource int fromLocalState(boolean isInBottomPosition) {
--        if (isInBottomPosition) return ToolbarPositionAndSource.BOTTOM_SETTINGS;
--        return DEFAULT_POSITION_AND_SOURCE;
-+        return isInBottomPosition
-+                ? ToolbarPositionAndSource.BOTTOM_SETTINGS
-+                : ToolbarPositionAndSource.TOP_SETTINGS;
-     }
- }
 diff --git a/components/browser_ui/strings/android/site_settings.grdp b/components/browser_ui/strings/android/site_settings.grdp
 index c30051c..289b390 100644
 --- a/components/browser_ui/strings/android/site_settings.grdp
@@ -272,3 +321,43 @@ index c30051c..289b390 100644
    </message>
    <message name="IDS_ANTI_ABUSE_PERMISSION_TITLE" desc="Title for the anti-abuse permission [CHAR_LIMIT=32]">
      Auto-verify
+diff --git a/components/ntp_tiles/most_visited_sites.cc b/components/ntp_tiles/most_visited_sites.cc
+index 2240c83..ab360ad 100644
+--- a/components/ntp_tiles/most_visited_sites.cc
++++ b/components/ntp_tiles/most_visited_sites.cc
+@@ -203,7 +203,7 @@ MostVisitedSites::MostVisitedSites(
+       supervised_user_url_filtering_service_(
+           supervised_user_url_filtering_service),
+       top_sites_(top_sites),
+-      popular_sites_(std::move(popular_sites)),
++      popular_sites_(nullptr),
+       custom_links_manager_(std::move(custom_links_manager)),
+       enterprise_shortcuts_manager_(std::move(enterprise_shortcuts_manager)),
+       icon_cacher_(std::move(icon_cacher)),
+@@ -979,6 +979,13 @@ void MostVisitedSites::SaveTilesAndNotify(
+ 
+   fixed_tiles = ImposeCustomLinks(std::move(fixed_tiles));
+   fixed_tiles = ImposeEnterpriseShortcuts(std::move(fixed_tiles));
++  // Never fill empty history slots with preloaded, sponsored or homepage tiles.
++  std::erase_if(fixed_tiles, [](const NTPTile& tile) {
++    return tile.source != TileSource::TOP_SITES || !tile.url.SchemeIsHTTPOrHTTPS();
++  });
++  if (fixed_tiles.size() > 8u) {
++    fixed_tiles.erase(fixed_tiles.begin() + 8, fixed_tiles.end());
++  }
+ 
+   if (!current_tiles_.has_value() || (*current_tiles_ != fixed_tiles)) {
+     current_tiles_.emplace(std::move(fixed_tiles));
+diff --git a/components/content_settings/core/common/features.cc b/components/content_settings/core/common/features.cc
+index 0f39811..58f16e6 100644
+--- a/components/content_settings/core/common/features.cc
++++ b/components/content_settings/core/common/features.cc
+@@ -12,7 +12,7 @@ namespace content_settings {
+ // Enables auto dark feature in theme settings.
+ #if BUILDFLAG(IS_ANDROID)
+ BASE_FEATURE(kDarkenWebsitesCheckboxInThemesSetting,
+-             base::FEATURE_DISABLED_BY_DEFAULT);
++             base::FEATURE_ENABLED_BY_DEFAULT);
+ constexpr base::FeatureParam<bool> kDarkenWebsitesCheckboxOptOut{
+     &kDarkenWebsitesCheckboxInThemesSetting, "opt_out", true};
+ #endif  // BUILDFLAG(IS_ANDROID)

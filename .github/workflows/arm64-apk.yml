@@ -2,8 +2,11 @@ name: Inzy ARM64 test APK
 
 on:
   workflow_dispatch:
-  push:
-    branches: [browser/inzy-android]
+    inputs:
+      build_arm64:
+        description: Build on the dedicated Chromium runner
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -14,7 +17,13 @@ concurrency:
 
 jobs:
   apk:
-    runs-on: ${{ vars.INZY_BUILD_RUNNER || 'ubuntu-24.04' }}
+    if: >-
+      inputs.build_arm64 &&
+      github.ref_protected &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.INZY_BUILD_RUNNER != ''
+    environment: trusted-android-build
+    runs-on: [self-hosted, linux, x64, "${{ vars.INZY_BUILD_RUNNER }}"]
     timeout-minutes: 1440
     env:
       DEBIAN_FRONTEND: noninteractive
@@ -41,6 +50,7 @@ jobs:
       - name: Build and verify ARM64 test APK
         run: |
           build="$RUNNER_TEMP/inzy-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -m tools.browser check
           python3 -m tools.browser build "$build" --jobs 4
           mkdir -p "$RUNNER_TEMP/inzy-output"
           cp "$build/src/out/Inzy/apks/ChromePublic.apk" "$RUNNER_TEMP/inzy-output/Inzy-arm64.apk"

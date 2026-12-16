@@ -2,11 +2,9 @@
 
 ## GitHub Actions
 
-A push to `browser/inzy-android` starts **Inzy ARM64 test APK**. The Actions tab also offers manual dispatch once the workflow is on the default branch. The workflow runs host tests and checks the actual free disk and memory before fetching Chromium. A successful run provides `Inzy-arm64.apk` for seven days and prints its SHA-256 in the job summary. It never publishes a release.
+Lightweight checks run on standard public GitHub runners. Private repositories skip this workflow to avoid spending minutes. APK compilation only runs via **Inzy ARM64 test APK** on a protected default branch, after enabling its build input. A successful job uploads a test artifact for seven days with the SHA-256 in the job summary.
 
-The default GitHub-hosted Ubuntu runner may fall short of Chromium’s disk or build-time requirements. For a larger build, register a dedicated, ephemeral Linux x64 GitHub Actions runner with a unique label such as `inzy-chromium`. Use a supported Ubuntu image, allow the Chromium dependency installer to use sudo, and put the runner’s work and temporary directories on a large SSD. Only allow trusted code on this machine.
-
-Under **Settings → Secrets and variables → Actions → Variables**, set the repository variable `INZY_BUILD_RUNNER` to the runner’s label. Re-run the failed job or push a new commit to the build branch. No release secrets are required.
+Use an isolated ephemeral x64 Linux runner restricted to this trusted workflow. Do not attach a persistent runner with private network access or credentials to public pull requests. Configure the `trusted-android-build` environment with approved reviewers and deployment limited to the protected default branch. Set `INZY_BUILD_RUNNER` to the unique runner label at repository level. Leave it unset until capacity is available. No release credentials belong on that machine.
 
 ## Builder
 
@@ -31,7 +29,7 @@ Do not run Titanium’s release script on this tree. Its extension download, ext
 
 ## Android acceptance checks
 
-1. Use a dedicated ARM64 test device with USB debugging authorized. Run `adb install -r "$HOME/inzy-build/src/out/Inzy/apks/ChromePublic.apk"`. Verify Inzy launches separately from other browsers, has an empty extension list and offers no account prompt. Check the address bar position after restarting and after explicitly switching it to the top.
+1. Use a dedicated ARM64 test device with USB debugging authorized. Run `adb install -r "$HOME/inzy-build/src/out/Inzy/apks/ChromePublic.apk"`. Verify Inzy launches separately from other browsers, has an empty extension list and offers no account prompt. Check the address bar position at the top after restarting. Check the new tab page has no logo, second search field or shortcuts before visiting sites. Confirm two rows of four sites after visiting eight domains. Check System, Light, Dark and optional website darkening under Settings → Appearance → Theme.
 2. Exercise search, bookmarks, tabs, downloads, back navigation, camera and location permission prompts, and private browsing. Check that private cookies and history disappear after closing all private tabs. Confirm HTTPS upgrades, certificate errors and site isolation. Inspect idle and browsing traffic for unexpected uploads.
 3. Run the local probe below with all extensions disabled. Test cold start and repeat after indexing and restarting. Check that an exception on one origin leaves filtering active on another.
 4. Install a trusted MV3 extension requesting host access from the Web Store. Check the permission dialog, default on-click access, manual site grants, popup, private-tab isolation, restart and removal. Repeat with a trusted legacy extension where available, both before and after enabling the experimental flag and restarting. Confirm untrusted off-store installations trigger Chromium’s safeguards.

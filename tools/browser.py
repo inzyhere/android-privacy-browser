@@ -30,6 +30,10 @@ EXTRA = [
     "AppMenuPropertiesDelegateImpl.java",
     "chrome/browser/chrome_browser_main.cc",
     "extensions/common/api/webstore_private.json",
+    "chrome/android/java/res/layout/new_tab_page_layout.xml",
+    "chrome/android/java/res/xml/appearance_preferences.xml",
+    "chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/NightModeUtils.java",
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/settings/AddressBarPreference.java",
 ]
 
 
@@ -215,6 +219,14 @@ def validate(src):
         ("components/subresource_filter/core/browser/subresource_filter_features.cc",
          "kPresetLiveRunOnAllSites, true"),
         ("extensions/common/api/webstore_private.json", '"inactive"'),
+        (EXTRA[7], "night_mode.settings.ThemeSettingsFragment"),
+        (EXTRA[8], "return ThemeType.SYSTEM_DEFAULT;"),
+        (EXTRA[9], "ToolbarPositionAndSource.TOP_SETTINGS;"),
+        ("components/content_settings/core/common/features.cc",
+         "kDarkenWebsitesCheckboxInThemesSetting,\n             base::FEATURE_ENABLED_BY_DEFAULT"),
+        ("chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java",
+         "mNtpSearchBox.getView().setVisibility(View.GONE)"),
+        ("components/ntp_tiles/most_visited_sites.cc", "tile.source != TileSource::TOP_SITES"),
         (EXTRA[2], "ModalDialogProperties.FILTER_TOUCH_FOR_SECURITY, true"),
         (EXTRA[2], "mOnClickRadioButton.setChecked(true)"),
         (EXTRA[3], "bundle.putString(TAB_URL_BUNDLE_KEY, tabUrl.getSpec())"),
@@ -223,6 +235,9 @@ def validate(src):
     ]:
         require(anchor in (src / name).read_text(), f"Missing {anchor} in {name}")
     for name, forbidden in [
+        (EXTRA[6], "inzy_private"),
+        (EXTRA[6], "inzy_bookmarks"),
+        (EXTRA[6], "@mipmap/app_icon"),
         ("chrome/android/BUILD.gn", "//titanium/dist:extension_assets"),
         ("extensions/browser/manifest_v2_handler.cc", "g_allow_mv2_for_testing = true"),
         ("chrome/android/java/AndroidManifest.xml", '<original-package android:name="org.chromium.chrome"'),
