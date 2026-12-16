@@ -33,6 +33,18 @@ class ApkDriverTest(unittest.TestCase):
             target = self.src / relative_path
             target.parent.mkdir(parents=True)
             target.write_text(anchor)
+        position_overlay = tool.apply_top_omnibox
+        for path, snippet in (
+            (position_overlay.CONTROLLER,
+             "".join(position_overlay.ELIGIBILITY_IMPORTS) + position_overlay.CONTROLLER_BEFORE),
+            (position_overlay.MAIN_SETTINGS,
+             position_overlay.PREFERENCE_IMPORT + position_overlay.MAIN_SETTINGS_BEFORE),
+            (position_overlay.APPEARANCE_SETTINGS,
+             position_overlay.PREFERENCE_IMPORT + position_overlay.APPEARANCE_SETTINGS_BEFORE),
+        ):
+            target = self.src / path
+            target.parent.mkdir(parents=True)
+            target.write_text(snippet)
         self.filter_dir = self.src / "titanium" / "android_config" / "filter_lists"
         self.filter_dir.mkdir(parents=True)
         self.input = self.root / "inputs"

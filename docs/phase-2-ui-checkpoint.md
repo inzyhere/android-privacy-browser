@@ -10,3 +10,8 @@ This is a **source-only** increment. It does not guarantee all rendered New Tab 
 The same guarded pre-GN overlay now skips the separate repeated-query request on Android. Ordinary history ranking and Chromium's existing current-provider search-results exclusion remain unchanged. Desktop retains the upstream feature check. The native Java NTP uses the default Aurora V2 layout instead of the inside-grid AI Mode tile or beside-grid shortcut. This is not a blanket removal of all provider controls or promotional modules.
 
 Verify the first render after updating an existing profile (an old Top Sites cache may temporarily contain previously generated query tiles), changed or custom search providers, fresh and cleared history, private-tab isolation, and visible controls on Android. Remaining: top omnibox and duplicate search/logo, other NTP module and alternate route review, and themes. No APK or runtime verification in this change.
+
+
+## Native toolbar placement
+
+The Android browser now takes Chromium's native top-toolbar path regardless of a legacy bottom preference. Main Settings and Appearance use the same eligibility gate, including their search indexes, so they do not advertise an inactive position setting; the previous preference is not deleted or migrated. The policy does not remove bottom browser controls used for other purposes or change address-bar behavior in the page. The New Tab Page duplicate search box/logo still needs a separate focus and accessibility pass. Verify live layout, rotation, keyboard focus, long-press, tab switcher, settings search, and a profile upgraded from a bottom-position build before device sign-off.
