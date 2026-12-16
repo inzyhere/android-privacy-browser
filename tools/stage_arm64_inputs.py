@@ -3,12 +3,27 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 
 from tools.configure_arm64 import TEST_PACKAGE, configure
-from tools.prepare_extension_policy import reviewed_script
+from tools.prepare_extension_policy import git_blob_id, reviewed_script
 from tools.prepare_upstream import ROOT, git, load_pin, verify_gitlink
+
+
+# Review again on an upstream change; this is intentionally not a generic
+# parser or executor for arbitrary .gclient files.
+REVIEWED_GCLIENT = "ecabddc7b68c92eca2f6aed9dcf55d70e9c9b26a"
+
+
+def reviewed_gclient(data):
+    if git_blob_id(data) != REVIEWED_GCLIENT:
+        raise ValueError("Unreviewed .gclient; review the new upstream before changing the pin")
+    lines = data.splitlines(keepends=True)
+    # Remove mutable filter downloads and the companion CRX hook. Keep
+    # Chromium dependency settings and Vanadium subproject patching.
+    return b"".join(lines[:15] + lines[27:37] + lines[46:])
 
 
 def git_bytes(path, object_name):
@@ -20,6 +35,10 @@ def git_bytes(path, object_name):
 def stage(checkout, destination, lock):
     _, titanium = load_pin(lock, "titanium")
     _, vanadium = load_pin(lock, "vanadium")
+    chromium_url, chromium_commit = load_pin(lock, "chromium")
+    chromium_version = lock["chromium"]["version"]
+    if not re.fullmatch(r"[0-9]+(?:\.[0-9]+){3}", chromium_version):
+        raise ValueError("Invalid Chromium version")
     if lock["target"] != "android-arm64":
         raise ValueError("Expected an Android ARM64 lock")
     if git(checkout, "rev-parse", "HEAD") != titanium:
@@ -33,6 +52,7 @@ def stage(checkout, destination, lock):
     if git(child, "rev-parse", "HEAD") != vanadium:
         raise ValueError("Checkout does not match the Vanadium pin")
     inputs = {
+        ".gclient": reviewed_gclient(git_bytes(checkout, f"{titanium}:.gclient")),
         "args.gn": configure(git_bytes(checkout, f"{titanium}:args.gn").decode()).encode(),
         "reviewed-patch.sh": reviewed_script(git_bytes(checkout, f"{titanium}:patch.sh")),
     }
@@ -42,6 +62,7 @@ def stage(checkout, destination, lock):
         "test_package": TEST_PACKAGE,
         "titanium": titanium,
         "vanadium": vanadium,
+        "chromium": {"url": chromium_url, "commit": chromium_commit, "version": chromium_version},
         "sha256": {name: hashlib.sha256(data).hexdigest() for name, data in inputs.items()},
     }
     if destination.resolve().is_relative_to(checkout.resolve()):
