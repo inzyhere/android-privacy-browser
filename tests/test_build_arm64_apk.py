@@ -45,6 +45,11 @@ class ApkDriverTest(unittest.TestCase):
             target = self.src / path
             target.parent.mkdir(parents=True)
             target.write_text(snippet)
+        logo_overlay = tool.apply_android_ntp_logo_policy
+        for path, snippet in logo_overlay.ANCHORS:
+            target = self.src / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(snippet)
         self.filter_dir = self.src / "titanium" / "android_config" / "filter_lists"
         self.filter_dir.mkdir(parents=True)
         self.input = self.root / "inputs"
