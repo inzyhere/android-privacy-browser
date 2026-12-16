@@ -43,6 +43,19 @@ def verify_gitlink(parent, expected):
         raise ValueError("Vanadium pin does not match Titanium's tracked submodule")
 
 
+def checkout_patch_sources(destination, lock):
+    titanium = load_pin(lock, "titanium")
+    vanadium = load_pin(lock, "vanadium")
+    checkout(destination, *titanium)
+    verify_gitlink(destination, vanadium[1])
+    # Git can create an empty placeholder for the submodule.
+    child = destination / "vanadium"
+    if child.is_dir():
+        child.rmdir()
+    checkout(child, *vanadium)
+    return titanium, vanadium
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path, help="new checkout directory; must not exist")
@@ -56,15 +69,7 @@ def main():
             checkout(args.destination, *depot_tools)
             print(f"depot_tools {depot_tools[1]} verified; no tools were run.")
             return 0
-        titanium = load_pin(lock, "titanium")
-        vanadium = load_pin(lock, "vanadium")
-        checkout(args.destination, *titanium)
-        verify_gitlink(args.destination, vanadium[1])
-        # Git can create an empty placeholder for the submodule.
-        child = args.destination / "vanadium"
-        if child.is_dir():
-            child.rmdir()
-        checkout(child, *vanadium)
+        titanium, vanadium = checkout_patch_sources(args.destination, lock)
     except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
         print(f"Checkout failed: {error}", file=sys.stderr)
         return 1
