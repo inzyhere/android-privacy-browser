@@ -14,7 +14,7 @@ This repository is a starter, not an installable browser. The Chromium patch bas
 
 ## First build gate
 
-Run `python3 tools/check_build_host.py .` on the builder. This checks the documented Chromium host minimum, not whether an APK will build. Use a pinned ARM64 test build before changing UI and compare security patch cadence before public distribution. No deployments or releases are set up.
+Run `python3 tools/prepare_upstream.py /path/to/new-checkout` to fetch and verify the exact upstream patch sources without compiling or running upstream scripts. Then run `python3 tools/check_build_host.py .` on the builder. This checks the documented Chromium host minimum, not whether an APK will build. Use a pinned ARM64 test build before changing UI and compare security patch cadence before public distribution. No deployments or releases are set up.
 
 `python3 -m unittest discover -s tests -v`
 
