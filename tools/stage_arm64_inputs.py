@@ -35,6 +35,7 @@ def git_bytes(path, object_name):
 def stage(checkout, destination, lock):
     _, titanium = load_pin(lock, "titanium")
     _, vanadium = load_pin(lock, "vanadium")
+    depot_url, depot_commit = load_pin(lock, "depot_tools")
     chromium_url, chromium_commit = load_pin(lock, "chromium")
     chromium_version = lock["chromium"]["version"]
     if not re.fullmatch(r"[0-9]+(?:\.[0-9]+){3}", chromium_version):
@@ -63,6 +64,7 @@ def stage(checkout, destination, lock):
         "titanium": titanium,
         "vanadium": vanadium,
         "chromium": {"url": chromium_url, "commit": chromium_commit, "version": chromium_version},
+        "depot_tools": {"url": depot_url, "commit": depot_commit},
         "sha256": {name: hashlib.sha256(data).hexdigest() for name, data in inputs.items()},
     }
     if destination.resolve().is_relative_to(checkout.resolve()):

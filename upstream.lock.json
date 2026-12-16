@@ -12,5 +12,9 @@
     "url": "https://chromium.googlesource.com/chromium/src.git",
     "version": "159.0.8154.58",
     "commit": "dddaafb376caed960222ec039fe068737c3bb2db"
+  },
+  "depot_tools": {
+    "url": "https://chromium.googlesource.com/chromium/tools/depot_tools.git",
+    "commit": "2a6aefc55a88daa6489bd18a3bcdc9cc979d41db"
   }
 }

@@ -8,6 +8,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGINS = {
+    "depot_tools": "https://chromium.googlesource.com/chromium/tools/depot_tools.git",
     "chromium": "https://chromium.googlesource.com/chromium/src.git",
     "titanium": "https://github.com/jqssun/android-titanium-browser.git",
     "vanadium": "https://github.com/GrapheneOS/Vanadium.git",
@@ -45,9 +46,16 @@ def verify_gitlink(parent, expected):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path, help="new checkout directory; must not exist")
+    parser.add_argument("--depot-tools-only", action="store_true",
+                        help="fetch the pinned depot_tools checkout instead of the patch sources")
     args = parser.parse_args()
     try:
         lock = json.loads((ROOT / "upstream.lock.json").read_text())
+        if args.depot_tools_only:
+            depot_tools = load_pin(lock, "depot_tools")
+            checkout(args.destination, *depot_tools)
+            print(f"depot_tools {depot_tools[1]} verified; no tools were run.")
+            return 0
         titanium = load_pin(lock, "titanium")
         vanadium = load_pin(lock, "vanadium")
         checkout(args.destination, *titanium)
