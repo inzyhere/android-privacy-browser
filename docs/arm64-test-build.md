@@ -50,3 +50,11 @@ python3 -m tools.apply_vanadium_series /path/to/workspace
 ```
 
 This compares every staged patch to the pinned Vanadium Git objects and applies the matching bytes in filename order. It aborts its own patch operation on conflict. It has been tested against a local Git fixture, not against the full Chromium checkout. Dependency sync, the reviewed Titanium patch, and the APK build are separate steps.
+
+On a suitable builder, fetch Chromium and apply the verified series in one step:
+
+```sh
+python3 -m tools.bootstrap_chromium /path/to/prepared-workspace
+```
+
+This checks host requirements before fetching Chromium, verifies the pinned tool and patch checkouts, and installs only the reviewed gclient configuration after patch application. It assumes a new `chromium/` directory. If bootstrap fails after creating that directory, keep it for logs or retry in a new workspace. Bootstrap does not sync dependencies, execute hooks, run the final Titanium patch script, or generate an APK.
