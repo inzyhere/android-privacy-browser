@@ -12,6 +12,7 @@ import tempfile
 import urllib.request
 from xml.etree import ElementTree
 
+from tools import page_tools
 from tools.configure_arm64 import TEST_PACKAGE, configure as arm64_profile
 from tools.prepare_upstream import ROOT, checkout, git, load_pin, verify_gitlink
 
@@ -149,12 +150,29 @@ def check(cache, ti, rules, syntax=False):
         print("Source check passed. Search data patches, GN, APK and device checks require a full build.")
 
 
+ANDROID_SOURCES = Path("chrome/android/java/src/org/chromium/chrome/browser/inzy")
+
+
+def install_features(src, rules):
+    # The same GN inputs must be materialized for both the sparse check and the full APK.
+    folder = src / ANDROID_SOURCES
+    folder.mkdir(parents=True, exist_ok=True)
+    for source in (ROOT / "android/inzy").glob("*.java"):
+        shutil.copyfile(source, folder / source.name)
+    (folder / "PageTools.java").write_text(page_tools.render(rules))
+    gni = (src / "chrome/android/chrome_java_sources.gni").read_text()
+    expected = set(re.findall(r'/browser/inzy/([a-zA-Z]+[.]java)"', gni))
+    require(expected and expected == {f.name for f in folder.glob("*.java")},
+            "Inzy Java files and GN source list differ")
+
+
 def check_java(src):
     import tree_sitter
     import tree_sitter_java
 
     parser = tree_sitter.Parser(tree_sitter.Language(tree_sitter_java.language()))
     files = [name for name in inputs((ROOT / "patches").glob("*.patch")) if name.endswith(".java")]
+    files.extend(str(p.relative_to(src)) for p in (src / ANDROID_SOURCES).glob("*.java"))
     require(files, "No Android changes found")
     for name in files:
         tree = parser.parse((src / name).read_bytes())
@@ -188,6 +206,7 @@ def configure(src, ti, rules):
     version = ".".join(line.split("=")[1] for line in (src / "chrome/VERSION").read_text().splitlines())
     require(version == LOCK["chromium"]["version"], "Chromium version mismatch")
     brand(src, ti)
+    install_features(src, rules)
     (src / "vanadium/android_config/filter_lists/filter_lists_easylist.txt").write_bytes(rules)
     process = src / "chrome/browser/browser_process_impl.cc"
     code = process.read_text()
