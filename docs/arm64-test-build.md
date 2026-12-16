@@ -8,6 +8,10 @@ python3 -m tools.configure_arm64 /path/to/pinned-titanium > /path/to/test-args.g
 
 The profile retains Chromium's Android extension-capable configuration and replaces only the ABI and package identifier. The isolated test package is intended to coexist with upstream Titanium; Android package and signature verification are still required. This step does not run GN, sign a binary, or build an APK.
 
-Before a test APK, review upstream build patches for bundled extras and security exceptions. In particular, the pinned build bundles a companion extension and includes a related extension safety-check exception. The independent browser must not preload that companion or carry forward that exception. Preserve the normal user-installed extension flow.
+To stage both inputs together from the pinned Git objects (ignoring edits to their working copies):
 
-Next: prepare a clean Chromium patch application, disable that bundled component without weakening normal extension checks, then run the ARM64-only APK target on a Linux host that passes preflight. No paid runner or release pipeline is configured.
+```sh
+python3 -m tools.stage_arm64_inputs /path/to/pinned-titanium /path/to/new-build-inputs
+```
+
+The new directory contains the isolated `args.gn`, the reviewed `reviewed-patch.sh`, and a manifest recording the commits and both output hashes. The patch script is syntax-checked, not run. This is not an APK: a separate build driver must verify pinned Chromium and toolchain revisions, and apply the staged patch instead of Titanium's original script. Run the host preflight against the Chromium workspace before cloning or compiling Chromium.
