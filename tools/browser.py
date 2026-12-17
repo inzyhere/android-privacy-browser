@@ -303,6 +303,10 @@ def validate(src):
          "kSettingsSearchCollapsibleSearchBox, base::FEATURE_ENABLED_BY_DEFAULT"),
         ("chrome/browser/flags/android/chrome_feature_list.cc",
          "kUseWebUiNtpAndroid, base::FEATURE_DISABLED_BY_DEFAULT"),
+        (android_java + "ntp/NewTabPageCoordinator.java",
+         "public void showHomeSurfaceUiOnNtp(@Nullable Tab mostRecentTab) {}"),
+        ("components/omnibox/common/android/java/src/org/chromium/components/omnibox/OmniboxFeatures.java",
+         "OMNIBOX_SITE_SEARCH, FeatureState.ENABLED_IN_PROD"),
         (android_java + "settings/MainSettings.java", "InzySettings.safety("),
         (android_java + "autofill/settings/AutofillAndPasswordsFragment.java", "InzySettings.passwords("),
         (android_java + "tracing/settings/DeveloperSettings.java", 'profile.getBoolean("inspect", false)'),
@@ -349,6 +353,9 @@ def validate(src):
     ]:
         require(anchor in (src / name).read_text(), f"Missing {anchor} in {name}")
     for name, forbidden in [
+        (android_java + "ntp/NewTabPageCoordinator.java", "initializeHomeModules();"),
+        (android_java + "ntp/NewTabPageCoordinator.java", "maybeTriggerCustomizationBottomSheet();"),
+        (android_java + "ntp/NewTabPageCoordinator.java", "initializeLogoCoordinator();"),
         (EXTRA[6], "inzy_private"),
         (EXTRA[6], "inzy_bookmarks"),
         (EXTRA[6], "@mipmap/app_icon"),

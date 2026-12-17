@@ -1,0 +1,95 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java
+@@ -20,10 +20,8 @@
+ 
+ import androidx.annotation.VisibleForTesting;
+ 
+-import org.chromium.base.ApplicationStatus;
+ import org.chromium.base.Callback;
+ import org.chromium.base.CallbackController;
+-import org.chromium.base.DeviceInfo;
+ import org.chromium.base.Log;
+ import org.chromium.base.TimeUtils;
+ import org.chromium.base.TraceEvent;
+@@ -108,7 +106,6 @@
+ import org.chromium.components.browser_ui.widget.displaystyle.DisplayStyleObserver;
+ import org.chromium.components.browser_ui.widget.displaystyle.UiConfig;
+ import org.chromium.components.contextual_search.InputState;
+-import org.chromium.components.embedder_support.util.UrlUtilities;
+ import org.chromium.components.omnibox.AutocompleteRequestType;
+ import org.chromium.components.omnibox.InputSourceProtoIntDef.InputSource;
+ import org.chromium.components.omnibox.OmniboxCapabilities;
+@@ -389,8 +386,6 @@
+                             updateUiConfigInsetForSideUi(provider.getCurrentSideUiSpecs());
+                         }));
+ 
+-        NtpCustomizationPromoManager.maybeShowHomepageCustomizationSnackbarOnRecreate(
+-                mActivity, mSnackbarManager, ApplicationStatus.getTaskId(mActivity));
+     }
+ 
+     /**
+@@ -484,7 +479,7 @@
+             initializeComposeplate();
+         }
+ 
+-        initializeHomeModules();
++        // Keep the start surface limited to local history tiles.
+ 
+         // This should be called after both mNtpSearchBox and mComposeplateCoordinator are
+         // initialized.
+@@ -1323,7 +1318,6 @@
+         if (!mHasShownView) {
+             mHasShownView = true;
+             onInitializationProgressChanged();
+-            maybeTriggerCustomizationBottomSheet();
+             TraceEvent.instant("NewTabPageSearchAvailable");
+         }
+     }
+@@ -1514,32 +1508,8 @@
+         }
+     }
+ 
+-    /**
+-     * Shows the magic stack with the last active Tab if exists on the home surface NTP.
+-     *
+-     * @param mostRecentTab The last shown Tab if exists. It is non null for NTP home surface only.
+-     */
+-    public void showHomeSurfaceUiOnNtp(@Nullable Tab mostRecentTab) {
+-        if (mModuleRegistrySupplier.get() == null) {
+-            return;
+-        }
+-
+-        if (mostRecentTab != null && !UrlUtilities.isNtpUrl(mostRecentTab.getUrl())) {
+-            mMostRecentTabSupplier.set(mostRecentTab);
+-        }
+-
+-        Profile profile = mProfile;
+-        if (profile != null) {
+-            SetupListManager.getInstance().maybePrimeCompletionStatus(profile.getOriginalProfile());
+-        }
+-
+-        if (!DeviceInfo.isDesktop() && mHomeModulesCoordinator == null) {
+-            initializeHomeModulesImpl();
+-        }
+-        if (mHomeModulesCoordinator != null) {
+-            mHomeModulesCoordinator.show(this::onHomeModulesShown);
+-        }
+-    }
++    /** Keep cards off the home surface, including launches from a restored tab. */
++    public void showHomeSurfaceUiOnNtp(@Nullable Tab mostRecentTab) {}
+ 
+     /**
+      * Initializes the magic stack to show home modules on the current new tab page which is used as
+diff --git a/components/omnibox/common/android/java/src/org/chromium/components/omnibox/OmniboxFeatures.java b/components/omnibox/common/android/java/src/org/chromium/components/omnibox/OmniboxFeatures.java
+--- a/components/omnibox/common/android/java/src/org/chromium/components/omnibox/OmniboxFeatures.java
++++ b/components/omnibox/common/android/java/src/org/chromium/components/omnibox/OmniboxFeatures.java
+@@ -146,7 +146,7 @@
+             newFlag(OmniboxFeatureList.POST_DELAYED_TASK_FOCUS_TAB, FeatureState.ENABLED_IN_PROD);
+ 
+     public static final CachedFlag sOmniboxSiteSearch =
+-            newFlag(OmniboxFeatureList.OMNIBOX_SITE_SEARCH, FeatureState.ENABLED_IN_TEST);
++            newFlag(OmniboxFeatureList.OMNIBOX_SITE_SEARCH, FeatureState.ENABLED_IN_PROD);
+ 
+     public static final CachedFlag sStarterPackExpansion =
+             newFlag(OmniboxFeatureList.STARTER_PACK_EXPANSION, FeatureState.ENABLED_IN_PROD);
