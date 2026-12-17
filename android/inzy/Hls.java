@@ -10,6 +10,7 @@ import java.util.regex.Pattern;
 /** Bounded HLS VOD subset. Reject unsupported playlists before requesting any fragments. */
 final class Hls {
     static final class Unsupported extends IOException {
+        private static final long serialVersionUID = 1L;
         Unsupported(String explanation) { super(explanation); }
     }
 

@@ -39,7 +39,10 @@ public final class FeatureTest {
         }
         require(Navigation.clean(root + "UTM_SOURCE=x&fbcl%69d=y").equals("https://example.org/watch"));
         require(Navigation.origin("https://name@host.example/").isEmpty());
-        require(Navigation.pageLink(root + "token=x").isEmpty());
+        for (String key : new String[]{"token","session","session_id","sid","authkey","id_token","apikey"}) {
+            require(Navigation.pageLink(root + key + "=x").isEmpty());
+        }
+        require(Navigation.pageLink("https://example.org/video;jsessionid=x").isEmpty());
         require(Navigation.pageLink(root + "v=movie&utm_id=2#frag").equals(root + "v=movie"));
         Hls master = Hls.parse(BASE, "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2400000,"
                 + "CODECS=\"avc1.4d,mp4a.40\",RESOLUTION=1280x720\n720.m3u8?t=abc\n");
@@ -84,6 +87,10 @@ public final class FeatureTest {
         byte[] box = Backup.crypt(true, password.toCharArray(), plain);
         require(Arrays.equals(plain, Backup.crypt(false, password.toCharArray(), box)));
         require(!Arrays.equals(box, Backup.crypt(true, password.toCharArray(), plain)));
+        try {
+            Backup.crypt(false, "different passphrase".toCharArray(), box);
+            throw new AssertionError("Wrong password accepted");
+        } catch (GeneralSecurityException rejected) {}
         box[box.length-1] ^= 1;
         try {
             Backup.crypt(false, password.toCharArray(), box);

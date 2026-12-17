@@ -205,6 +205,8 @@ public final class InzyController {
         if (!host.privateTab()) {
             names.add("Privacy protections");
             actions.add(this::privacy);
+            names.add("Site script permissions");
+            actions.add(this::scriptPermissions);
             names.add("Video download location");
             actions.add(this::destination);
             names.add("Encrypted backup and restore");
@@ -235,6 +237,30 @@ public final class InzyController {
                 }
             } catch (Exception ignored) {}
             toast("No readable article found");
+        });
+    }
+
+    private void scriptPermissions() {
+        if (host.privateTab()) return;
+        List<String> sites = new ArrayList<>();
+        for (String key : prefs.getAll().keySet()) {
+            if (key.startsWith("script.")) sites.add(key.substring("script.".length()));
+        }
+        if (sites.isEmpty()) {
+            toast("No sites have script permission. Add a script on an HTTPS page.");
+            return;
+        }
+        java.util.Collections.sort(sites);
+        choose("Sites with scripts", sites, index -> {
+            if (host.privateTab()) return;
+            String site = sites.get(index);
+            show(new AlertDialog.Builder(activity).setTitle("Remove script for " + site + "?")
+                    .setMessage("This removes the saved code and revokes permission for future page loads.")
+                    .setPositiveButton("Remove", (dialog, which) -> {
+                        if (host.privateTab()) return;
+                        prefs.edit().remove("script." + site).apply();
+                        if (site.equals(Navigation.origin(host.page()))) host.reload();
+                    }).setNegativeButton("Cancel", null), false);
         });
     }
 
@@ -580,7 +606,11 @@ public final class InzyController {
         JSONArray items = library(), links = new JSONArray();
         for (int i = 0; i < items.length(); ++i) {
             JSONObject item = items.getJSONObject(i);
-            if (!item.getBoolean("file")) links.put(item);
+            if (item.getBoolean("file")) continue;
+            String link = Navigation.pageLink(item.getString("url"));
+            if (!link.isEmpty()) links.put(new JSONObject().put("file", false)
+                    .put("group", item.getString("group")).put("title", item.getString("title"))
+                    .put("url", link));
         }
         for (int i = 0; i < OPTIONS.length; i++) {
             root.put(OPTIONS[i], prefs.getBoolean(OPTIONS[i], i == 0 || i == 3));

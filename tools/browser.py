@@ -310,6 +310,8 @@ def validate(src):
          "public void showHomeSurfaceUiOnNtp(@Nullable Tab mostRecentTab) {}"),
         ("components/omnibox/common/android/java/src/org/chromium/components/omnibox/OmniboxFeatures.java",
          "OMNIBOX_SITE_SEARCH, FeatureState.ENABLED_IN_PROD"),
+        (android_java + "ChromeTabbedActivity.java",
+         "if (currentTab != null && currentTab.isOffTheRecord()) terminateIncognitoSession();"),
         (android_java + "settings/MainSettings.java", "InzySettings.safety("),
         (android_java + "autofill/settings/AutofillAndPasswordsFragment.java", "InzySettings.passwords("),
         (android_java + "tracing/settings/DeveloperSettings.java", 'profile.getBoolean("inspect", false)'),
