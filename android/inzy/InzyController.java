@@ -170,7 +170,8 @@ public final class InzyController {
         boolean allowed = host.filtered();
         boolean first = !page.applied;
         String code = PageTools.inspect(first && allowed && prefs.getBoolean("cosmetic", true),
-                allowed && prefs.getBoolean("consent", false), prefs.getBoolean("strict", false));
+                first && allowed && prefs.getBoolean("consent", false),
+                first && allowed && prefs.getBoolean("strict", false));
         host.script(url, code, false, result -> {
             if (!active(page) || !url.equals(host.page())) return;
             try {

@@ -13,17 +13,27 @@ function fixture() {
   ];
   class Element {
     matches() { return false; }
-    querySelectorAll() { return slots; }
+
   }
   const document = {
     head:{append:e=>styles.push(e.textContent)},
+    createTreeWalker:root=>{
+      let i=0;
+      return {nextNode:()=>root===document.documentElement ? slots[i++] : null};
+    },
     createElement:()=>({}),
     documentElement:new Element(),
     querySelectorAll:()=>videos,
   };
-  const context = vm.createContext({document,Element,MutationObserver:class {observe(){}},setTimeout(){}});
+  let added;
+  const context = vm.createContext({document,Element, NodeFilter:{SHOW_ELEMENT:1},
+    MutationObserver:class {
+      constructor(callback) { added = node => callback([{addedNodes:[node]}]); }
+      observe() {}
+      disconnect() { added = undefined; }
+    },setTimeout(){}});
   vm.runInContext(code,context);
-  return {styles,slots,inspect:context.inspectPage};
+  return {styles,slots,videos,Element,insert:node=>added(node),inspect:context.inspectPage};
 }
 
 test('Media probing skips protected sources and applies no CSS for a site exception',()=>{
@@ -44,15 +54,54 @@ test('CSS is installed once per document. Consent handling is opt-in',()=>{
   assert.match(g.styles[0],/#cookiebanner/);
 });
 
-test('Strict classifier requires both a layout match and label, and spares interactive content',()=>{
-  const f=fixture();
-  const hidden=[];
-  function slot(id,interactive=false,width=300) {
-    return {id,className:'',childNodes:[],closest:()=>null,querySelector:()=>interactive,
-      getBoundingClientRect:()=>({width,height:250}),style:{setProperty:()=>hidden.push(id)}};
+function slot(f, hidden, id, options={}) {
+  const firstChild=options.child;
+  return Object.assign(new f.Element(), {
+    id, className:'', childNodes:firstChild?[firstChild]:[], firstChild,
+    matches:s=>s.startsWith('div') || !!options.labelled,
+    closest:()=>options.parent,
+    getBoundingClientRect:()=>({width:options.width||300,height:250}),
+    style:{setProperty:()=>hidden.push(id)}
+  });
+}
+
+test('Pinned model protects controls, framed players, labelled regions and editorial content',()=>{
+  const {execFileSync}=require('node:child_process');
+  const weights=JSON.parse(execFileSync('python3',['-c',
+    'import json; from tools import browser, page_tools; browser.CACHE.mkdir(parents=True, exist_ok=True); print(json.dumps(page_tools.model(browser.filters(browser.CACHE))[1]))'
+  ],{encoding:'utf8'}));
+  const f=fixture(), hidden=[];
+  const iframe={nodeName:'IFRAME',matches:()=>true};
+  for(const id of ['ad','ads','advert']) {
+    for(const options of [{child:{nodeName:'#text'}},{child:{nodeName:'BUTTON'}},
+      {child:{nodeName:'VIDEO'}},{child:iframe},{labelled:true},{parent:'main'},{width:740}]) {
+      f.slots.push(slot(f,hidden,id+'-example',options));
+    }
   }
-  const text = {...slot('ad-editorial'), childNodes:[{}], firstChild:{nodeName:'#text'}};
-  f.slots.push(text, slot('ad-frame'),slot('video'),slot('ad-action',true),slot('ad-story',false,740));
-  f.inspect(true,false,true,[],{ad:6});
-  assert.deepEqual(hidden,['ad-frame']);
+  for(const id of ['player','navigation','video','ad-editor','ad-toolbar','ads-dialog']) {
+    f.slots.push(slot(f,hidden,id));
+  }
+  f.slots.push(slot(f,hidden,'ad-banner'),slot(f,hidden,'ads-slot',
+    {child:{nodeName:'IFRAME',matches:()=>false}}));
+  f.inspect(false,false,true,[],weights);
+  f.insert(slot(f,hidden,'advert'));
+  assert.deepEqual(hidden,['ad-banner','ads-slot','advert']);
+  assert.equal(f.styles.length,0);
+});
+
+test('Classifier has a document budget and stays off in Standard',()=>{
+  const standard=fixture(), hidden=[];
+  standard.slots.push(slot(standard,hidden,'ad'));
+  standard.inspect(true,false,false,[],{ad:7});
+  assert.equal(hidden.length,0);
+  const f=fixture();
+  for (let i=0;i<500;i++) f.slots.push(slot(f,hidden,'ad-'+i));
+  f.inspect(true,false,true,[],{ad:7});
+  assert.equal(hidden.length,250);
+});
+
+test('Media protection still detects keys beyond the source limit',()=>{
+  const f=fixture();
+  f.videos.unshift(...Array(35).fill(f.videos[0]));
+  assert.equal(f.inspect(false,false,false,[],{}).protectedMedia,true);
 });
