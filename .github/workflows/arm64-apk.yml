@@ -62,7 +62,9 @@ jobs:
           if [[ "$CANDIDATE" == true ]]; then options+=(--release-candidate); fi
           python3 -m tools.browser build "$build" --jobs 4 "${options[@]}"
           mkdir -p "$RUNNER_TEMP/inzy-output"
-          cp "$build/src/out/Inzy/apks/ChromePublic.apk" "$RUNNER_TEMP/inzy-output/Inzy-arm64.apk"
+          apk=ChromePublic.apk
+          if [[ "$CANDIDATE" == true ]]; then apk=Inzy-unsigned.apk; fi
+          cp "$build/src/out/Inzy/apks/$apk" "$RUNNER_TEMP/inzy-output/Inzy-arm64.apk"
           cd "$RUNNER_TEMP/inzy-output"
           sha256sum Inzy-arm64.apk | tee -a "$GITHUB_STEP_SUMMARY"
 

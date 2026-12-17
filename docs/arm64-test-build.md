@@ -12,8 +12,6 @@ The script runs Python tests and host checks, builds the full test browser and u
 
 The default build root is `$TMPDIR` or `/tmp`. Set `INZY_BUILD_ROOT` to a large existing directory outside the checkout if needed. Plan for 250–300 GB of free SSD and about 32 GB of RAM. Set `INZY_JOBS` to change the default of four compiler jobs. By default the wrapper passes `--deps-installed` and does not install system packages. For a trusted ephemeral Ubuntu agent only, set `INZY_INSTALL_DEPS=1` to run the pinned Chromium dependency installer. Bootstrap packages such as `file` still need to be present before running the wrapper. Do not enable this mode on a shared machine.
 
-The [older three-stage tools](baseline-build.md) reproduce the earlier Chromium baseline. They omit the full product patch set. Replace that previous sequence with the single command above to test the new browser. The [architecture](inzy-blueprint.md) and [earlier device checkpoint](indster-checkpoint.md) explain the difference.
-
 ## GitHub Actions
 
 Lightweight checks run on standard public GitHub runners. Private repositories skip this workflow to avoid spending minutes. GitHub Actions APK compilation runs via **Inzy ARM64 build** on a protected default branch, after enabling its build input. A successful job uploads a test artifact for seven days with the SHA-256 in the job summary.
@@ -30,7 +28,7 @@ python3 -m tools.browser check
 python3 -m tools.browser build "$HOME/inzy-build" --jobs 4
 ```
 
-The build only uses a new destination. It fetches the exact Chromium and depot_tools commits from `upstream.lock.json`, runs gclient with the Android solution, applies the pinned Vanadium subset and project patches, and patches V8 and search data at Chromium’s revisions. It generates the isolated ARM64 profile from Titanium’s Git object, installs build dependencies, runs hooks, GN and autoninja. The final checks look for the uncompressed ruleset, ARM64 libraries, absence of CRX payloads, a valid signature and the expected package. No release signing key is needed. The build uses Chromium’s test signing path.
+The build only uses a new destination. It fetches the exact Chromium and depot_tools commits from `upstream.lock.json`, runs gclient with the Android solution, applies the pinned Vanadium subset and project patches, and patches V8 and verifies unmodified regional search data at Chromium’s revisions. It generates the isolated ARM64 profile from Titanium’s Git object, installs build dependencies, runs hooks, GN and autoninja. The final checks look for the uncompressed ruleset, ARM64 libraries, absence of CRX payloads, a valid signature and the expected package. No release signing key is needed. The build uses Chromium’s test signing path.
 
 The original profile can also be inspected independently.
 
@@ -44,7 +42,7 @@ Do not run Titanium’s release script on this tree. Its extension download, ext
 ## Android acceptance checks
 
 1. Use a dedicated ARM64 test device with USB debugging authorized. Run `adb install -r "$HOME/inzy-build/src/out/Inzy/apks/ChromePublic.apk"`. Verify Inzy launches separately from other browsers, has an empty extension list and offers no account prompt. Check the address bar position at the top after restarting. Check the new tab page has no logo, second search field or shortcuts before visiting sites. Confirm two rows of four sites after visiting eight domains. Check System, Light, Dark and optional website darkening under Settings → Appearance → Theme.
-2. Exercise search, bookmarks, tabs, downloads, back navigation, camera and location permission prompts, and private browsing. Check that private cookies and history disappear after closing all private tabs. Confirm HTTPS upgrades, certificate errors and site isolation. Inspect idle and browsing traffic for unexpected uploads.
+2. Confirm Google handles a fresh-profile search. Choose a different engine, restart and verify the choice survives. Add a custom engine from Manage search engines and site search. Exercise search, bookmarks, tabs, downloads, back navigation, camera and location permission prompts, and private browsing. Check that private cookies and history disappear after closing all private tabs. Confirm HTTPS upgrades, certificate errors and site isolation. Inspect idle and browsing traffic for unexpected uploads.
 3. Run the local probe below with all extensions disabled. Test cold start and repeat after indexing and restarting. Check that an exception on one origin leaves filtering active on another.
 4. Install a trusted MV3 extension requesting host access from the Web Store. Check the permission dialog, default on-click access, manual site grants, popup, private-tab isolation, restart and removal. Repeat with a trusted legacy extension where available, both before and after enabling the experimental flag and restarting. Confirm untrusted off-store installations trigger Chromium’s safeguards.
 5. Before distribution, review security fixes against current Chromium stable, refresh the upstream and list pins, run a network audit and arrange release signing, updates and source distribution.

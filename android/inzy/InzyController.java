@@ -62,6 +62,7 @@ public final class InzyController {
     private static final class Page {
         final LinkedHashSet<String> media = new LinkedHashSet<>();
         boolean applied;
+        boolean protectedMedia;
     }
 
     public InzyController(Activity activity, int videoId, Host host) {
@@ -138,6 +139,7 @@ public final class InzyController {
     public void candidate(Object tab, String url) {
         if (!live() || MediaFetch.format(url).isEmpty()) return;
         Page page = pages.computeIfAbsent(tab, key -> new Page());
+        if (page.protectedMedia) return;
         if (page.media.size() < 32) page.media.add(url);
         if (host.tab() == tab) button(page);
     }
@@ -164,7 +166,12 @@ public final class InzyController {
         host.script(url, code, false, result -> {
             if (!active(page) || !url.equals(host.page())) return;
             try {
-                JSONArray urls = new JSONArray(result);
+                JSONObject probe = new JSONObject(result);
+                if (probe.getBoolean("protectedMedia")) {
+                    excludeProtected(page);
+                    return;
+                }
+                JSONArray urls = probe.getJSONArray("urls");
                 page.applied = true;
                 for (int i = 0; i < Math.min(32, urls.length()); ++i) candidate(tab, urls.optString(i));
             } catch (Exception ignored) {}
@@ -198,6 +205,8 @@ public final class InzyController {
         if (!host.privateTab()) {
             names.add("Privacy protections");
             actions.add(this::privacy);
+            names.add("Site script permissions");
+            actions.add(this::scriptPermissions);
             names.add("Video download location");
             actions.add(this::destination);
             names.add("Encrypted backup and restore");
@@ -228,6 +237,30 @@ public final class InzyController {
                 }
             } catch (Exception ignored) {}
             toast("No readable article found");
+        });
+    }
+
+    private void scriptPermissions() {
+        if (host.privateTab()) return;
+        List<String> sites = new ArrayList<>();
+        for (String key : prefs.getAll().keySet()) {
+            if (key.startsWith("script.")) sites.add(key.substring("script.".length()));
+        }
+        if (sites.isEmpty()) {
+            toast("No sites have script permission. Add a script on an HTTPS page.");
+            return;
+        }
+        java.util.Collections.sort(sites);
+        choose("Sites with scripts", sites, index -> {
+            if (host.privateTab()) return;
+            String site = sites.get(index);
+            show(new AlertDialog.Builder(activity).setTitle("Remove script for " + site + "?")
+                    .setMessage("This removes the saved code and revokes permission for future page loads.")
+                    .setPositiveButton("Remove", (dialog, which) -> {
+                        if (host.privateTab()) return;
+                        prefs.edit().remove("script." + site).apply();
+                        if (site.equals(Navigation.origin(host.page()))) host.reload();
+                    }).setNegativeButton("Cancel", null), false);
         });
     }
 
@@ -277,7 +310,7 @@ public final class InzyController {
     private void destination() {
         boolean ask = !prefs.contains("folder");
         choose("Video download location", List.of((ask ? "✓  " : "") + "Ask every time",
-                (ask ? "" : "✓  ") + "Choose a folder"), index -> {
+                (ask ? "" : "✓  ") + "Choose default folder"), index -> {
             if (index == 0) { forgetFolder(); return; }
             pick(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(READ | WRITE | PERSIST), uri -> {
                 try {
@@ -289,8 +322,31 @@ public final class InzyController {
         });
     }
 
+    private void excludeProtected(Page page) {
+        // A network response cannot reliably be attributed to one of several players.
+        page.protectedMedia = true;
+        page.media.clear();
+        button(page);
+    }
+
     private void videos(Page page) {
-        if (!active(page) || page.media.isEmpty()) { toast("No supported video found"); return; }
+        if (!active(page)) { toast("Wait for the page to finish loading"); return; }
+        // MediaKeys can be attached after the original document probe.
+        host.script(host.page(), "Array.from(document.querySelectorAll('video')).some(v => !!v.mediaKeys)",
+                false, value -> {
+                    if (!active(page)) return;
+                    if ("true".equals(value)) excludeProtected(page);
+                    if (page.protectedMedia) {
+                        toast("DRM-protected media detected. Downloads are unavailable on this page.");
+                    } else if (page.media.isEmpty()) {
+                        toast("No supported video found. Play a public MP4, WebM, MKV or HLS video first.");
+                    } else if ("false".equals(value)) {
+                        listVideos(page);
+                    } else toast("Unable to verify this video");
+                });
+    }
+
+    private void listVideos(Page page) {
         List<String> urls = new ArrayList<>(page.media);
         List<String> options = new ArrayList<>();
         for (String address : urls) {
@@ -329,7 +385,8 @@ public final class InzyController {
                 });
             } catch (Exception e) {
                 activity.runOnUiThread(() -> {
-                    if (active(page)) toast("Unavailable, live, encrypted or unsupported playlist");
+                    if (active(page)) toast(e instanceof Hls.Unsupported
+                            ? e.getMessage() : "Unable to read this HLS playlist. Check the link or format.");
                 });
             }
         });
@@ -346,7 +403,8 @@ public final class InzyController {
                 activity.runOnUiThread(() -> summary(page, source, hls, seconds, bytes));
             } catch (Exception e) {
                 activity.runOnUiThread(() -> {
-                    if (active(page)) toast("This video cannot be saved");
+                    if (active(page)) toast(e instanceof Hls.Unsupported
+                            ? e.getMessage() : "This video cannot be saved");
                 });
             }
         });
@@ -383,7 +441,7 @@ public final class InzyController {
     }
 
     private void save(Page page, URI source, boolean hls) {
-        if (!active(page)) return;
+        if (!active(page) || page.protectedMedia) return;
         boolean incognito = host.privateTab();
         String ext = hls ? "mp4" : MediaFetch.format(source.toString());
         String mime = "mkv".equals(ext) ? "video/x-matroska" : "video/" + ext;
@@ -396,7 +454,7 @@ public final class InzyController {
                     .putExtra("source", source.toString()).putExtra("hls", hls)
                     .putExtra("mime", mime).putExtra("name", name);
             Consumer<Uri> begin = uri -> {
-                if (!active(page)) return;
+                if (!active(page) || page.protectedMedia) return;
                 try { activity.startForegroundService(start.setData(uri)); }
                 catch (RuntimeException e) { toast("Cannot start the download"); }
             };
@@ -437,6 +495,14 @@ public final class InzyController {
             if (host.privateTab()) return;
             try {
                 JSONArray items = library();
+                for (int i = 0; i < items.length(); ++i) {
+                    JSONObject saved = items.getJSONObject(i);
+                    if (safeName(group).equals(saved.getString("group"))
+                            && url.equals(saved.getString("url"))) {
+                        toast("Already in this playlist");
+                        return;
+                    }
+                }
                 if (items.length() >= 500) { toast("Playlist library full"); return; }
                 JSONObject item = new JSONObject().put("group", safeName(group))
                         .put("title", safeName(title)).put("url", url).put("file", file);
@@ -540,7 +606,11 @@ public final class InzyController {
         JSONArray items = library(), links = new JSONArray();
         for (int i = 0; i < items.length(); ++i) {
             JSONObject item = items.getJSONObject(i);
-            if (!item.getBoolean("file")) links.put(item);
+            if (item.getBoolean("file")) continue;
+            String link = Navigation.pageLink(item.getString("url"));
+            if (!link.isEmpty()) links.put(new JSONObject().put("file", false)
+                    .put("group", item.getString("group")).put("title", item.getString("title"))
+                    .put("url", link));
         }
         for (int i = 0; i < OPTIONS.length; i++) {
             root.put(OPTIONS[i], prefs.getBoolean(OPTIONS[i], i == 0 || i == 3));

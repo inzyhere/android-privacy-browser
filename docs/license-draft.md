@@ -1,9 +1,25 @@
-# Proposed terms for independent Inzy contributions
+# Inzy Source-Available Contribution License
 
-**Draft for review only.** These terms are inactive. They are source-available restrictions and do not qualify as an open-source license. The scope, rightsholder and compatibility with upstream licensing must be settled before adoption. No restriction below applies to any code governed by an upstream license or to rights required by law.
+**Draft for legal review. No rights are granted by this draft.** The adopting rightsholder, effective date, contact for permissions and file-by-file scope must be identified before use. The [current license status](../LICENSE) remains in effect.
 
-The proposed permission would allow reading, copying, forking, building, testing and modifying eligible original Inzy files for evaluation and for contributing improvements back to Inzy. It would allow sharing a fork with maintainers for review, submitting pull requests and installing official APKs. It would reserve distribution of independent products, general redistribution and commercial reuse of those independent files for a separate grant. It would grant no trademark rights.
+## 1. Scope
 
-Contributors would retain their copyrights. With separate, explicit agreement, each contributor would give the project rightsholder a worldwide, perpetual, nonexclusive, royalty-free right to use, modify, distribute and sublicense their original contribution as part of Inzy, including contributions to compatible upstream projects. Contributors would confirm authority to grant those rights and identify third-party content. No agreement is inferred from an issue, a pull request or silence.
+“Covered work” means independent original material expressly identified in a future adoption notice by its copyright holder. Third-party components, upstream patches, derivative material governed by an existing license and any rights required by law are excluded. Where distribution of a combined work requires broader freedoms, those freedoms must be preserved. Do not distribute a combined work if its obligations cannot be satisfied.
 
-Before adoption, identify covered files and derivative works individually. Review GPL-2.0-only obligations and corresponding-source requirements, licensing of bundled filter data and codecs, and the effects of linking or distributing a combined APK. If the required upstream freedoms conflict with the proposed restrictions, do not apply those restrictions. For a FOSS release, choose appropriate compatible open-source terms instead.
+## 2. Proposed user permissions
+
+The rightsholder grants a worldwide, nonexclusive, royalty-free permission to inspect the covered work, make copies, build and modify it for testing or contribution to Inzy, maintain a fork for submitting improvements and submit pull requests. Contributors may share such a fork for review with its notices intact. Users may download, install and run official Inzy APKs.
+
+## 3. Reserved uses and marks
+
+Separate written permission is required to incorporate the covered work into another browser, publish independent modified builds, redistribute commercially, or use Inzy names, logos or branding for another product. Truthful attribution and legally protected use remain possible. All other rights in the covered work are reserved. This proposal does not qualify as an open-source license.
+
+## 4. Proposed contribution agreement
+
+Contributors retain copyright. On separate, explicit acceptance of these terms, contributors grant the identified Inzy rightsholder a worldwide, perpetual, irrevocable, nonexclusive, royalty-free right to reproduce, incorporate, maintain, modify, publicly display, distribute and sublicense accepted original contributions in Inzy, its updates and compatible upstream projects. Contributors must have authority to grant those rights, disclose third-party work and preserve all applicable notices. Submission alone does not signal acceptance.
+
+## 5. Warranty and review
+
+To the extent allowed by law, the covered work is provided as is, without warranties of fitness, merchantability or noninfringement. The rightsholder disclaims liability to the extent permitted by law. Mandatory rights remain unaffected.
+
+Before adoption, obtain legal review of the scope, contributors’ rights, warranty terms, trademarks, compatibility with GPL obligations, filter data and codecs. Review the [dependency inventory](../THIRD_PARTY_NOTICES.md). Do not impose these restrictions on GPL-covered material or its required corresponding source.

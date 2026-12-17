@@ -1,10 +1,10 @@
-# Android browser: final architecture and implementation blueprint
+# Inzy Browser architecture and implementation plan
 
-**Accepted product specification, 2026-12-17.** The top-address-bar decision supersedes the earlier bottom-bar concept. Product naming is not final: Inzy is a working label only; Indster was an earlier test label. Buildkite #7 remains a private, installable proof of the Chromium baseline, not a release or evidence that the roadmap is implemented. The owner confirmed uBlock Origin Lite works on the OPPO CPH2665 (Android 16).
+**Approved Android architecture.** Inzy uses one top address bar and Google as the initial search engine.
 
 ## Architecture and budget
 
-- Working label: **Inzy**; permanent product name is undecided. Do not adopt final branding, reserve a public name or pick a release filename until the owner chooses. First release is Android only; no desktop work.
+- The product name is **Inzy**. The first release targets Android.
 - Native Chromium, Blink, V8 and native Chromium Android UI. Preserve sandbox, certificate checks and existing extension work; Chrome extensions are subject to compatibility.
 - Built-in network filtering and local intelligence. Media playback uses Android Media3. No project backend, external AI service or paid hosting, runners or subscriptions. Capital budget: **$0**.
 - Target ARM64 first; ARMv7 and x86-64 later only if supported by the pinned engine.
@@ -12,7 +12,7 @@
 
 ## Phase 1: audit and release prerequisites
 
-See the [baseline and dependency audit](phase-1-baseline-audit.md) for evidence and open release gates.
+See the [dependency inventory](../THIRD_PARTY_NOTICES.md) and [release gates](releases.md).
 
 Inventory existing Chromium, Vanadium and Titanium patches, dependencies, filter data and prospective model assets; distinguish inherited features from local changes and validate against Quetta-inspired requirements without copying Quetta assets. Audit attribution, redistribution and corresponding-source obligations. Keep private development history private. Document the evidence, implementation gaps and the privacy/security and regression gates before expanding feature scope.
 
@@ -43,8 +43,8 @@ Reader mode, one-tap browsing-session clearing, user-script manager with explici
 ## Phase 6: hybrid CI, security and distribution preparation
 
 - Standard public GitHub-hosted runners: lightweight patch checks, source validation (Java, Python, native), unit tests, filter and dependency/license checks. Do not assume standard runners can compile Chromium. Keep protected signing outside untrusted PR jobs.
-- Design a manually dispatched, trusted Chromium job for a suitable donated or existing Linux self-hosted machine (~32 GB RAM, 250–300 GB available SSD). Keep PRs isolated, pin dependencies/engine, and verify APK provenance, package, ABI and hash before signing. No stable zero-cost release builder is secured. Build #7 used a limited no-card Buildkite trial; do not count that as ongoing capacity.
-- Draft release notes and security-update policy. Plan GitHub Pages docs/privacy policy and Obtainium-compatible signed GitHub releases with SHA-256 checksums. Keep signing keys out of history and public repos. No workflow, runner or publishing change is needed merely to adopt this document.
+- Design a manually dispatched, trusted Chromium job for a suitable donated or existing Linux self-hosted machine (~32 GB RAM, 250–300 GB available SSD). Keep PRs isolated, pin dependencies/engine, and verify APK provenance, package, ABI and hash before signing. No stable zero-cost release builder is secured.
+- Draft release notes and security-update policy. Plan GitHub Pages docs/privacy policy and Obtainium-compatible signed GitHub releases with SHA-256 checksums. Keep signing keys out of history and public repos.
 
 ## Phase 7: compilation, device tests and signed release
 
@@ -52,7 +52,7 @@ Produce a SHA-pinned APK, install and run it on ARM64 Android, validate extensio
 
 ## Source and contribution model (proposed; not adopted)
 
-Keep this development repository and its history private. Prepare a separate reviewed public export (proposed name `inzy-browser`, not reserved) only after the license/attribution and secret-history gates; include `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`, `PRIVACY.md` and third-party notices. Never export the private history, signing keys, or credentials.
+Keep this development repository and its history private. Prepare a separate reviewed public export (`inzy-browser`) only after the license/attribution and secret-history gates; include `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`, `PRIVACY.md` and third-party notices. Never export the private history, signing keys, or credentials.
 
 The requested source-available terms are a **legal-review draft for independently licensable original Inzy work only**: allow reading, contribution/test builds, contribution forks, pull requests and official APK installation; proposed restrictions on reuse in another browser, independent modified releases, commercial redistribution and branding reuse. Contributor terms should allow Inzy to incorporate, maintain and distribute accepted work. Do not adopt or apply extra restrictions to GPL-covered/other upstream code; corresponding-source and license obligations take precedence. Map the boundary with legal review before deciding what terms can apply or releasing any export. [Pinned Titanium license](https://github.com/jqssun/android-titanium-browser/blob/bb64dfe8acd06967aeaaf2a71d05a5b23f7987ae/LICENSE). GitHub Releases + Obtainium are the plan; do not assume a source-available release is eligible for F-Droid or IzzyOnDroid.
 

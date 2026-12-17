@@ -18,8 +18,10 @@ class BrowserTests(unittest.TestCase):
         digests = {name: browser.sha(data) for name, data in parts.items()}
         for name, digest in digests.items():
             (self.path / digest).write_bytes(parts[name])
-        with patch.dict(browser.LOCK, filters={"sha256": digests}):
-            self.assertEqual(browser.filters(self.path), b"||ad.example^\n||tracker.example^")
+        with patch.dict(browser.LOCK, filters={**browser.LOCK["filters"], "sha256": digests}):
+            rules = browser.filters(self.path)
+            self.assertTrue(rules.startswith(b"||ad.example^\n||tracker.example^\n"))
+            self.assertIn(b"||ad.doubleclick.net^$third-party\n", rules)
             (self.path / digests["easyprivacy"]).write_bytes(b"")
             with self.assertRaisesRegex(ValueError, "easyprivacy"):
                 browser.filters(self.path)

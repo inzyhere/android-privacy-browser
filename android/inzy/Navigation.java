@@ -11,7 +11,7 @@ public final class Navigation {
             "utm_(source|medium|campaign|term|content|id)|fbclid|gclid|yclid|mc_eid");
     private static final Pattern PROTECTED = Pattern.compile(
             "x-amz-.*|x-goog-.*|sig|signature|policy|token|access_token|hdnea|key-pair-id|"
-            + "oauth_.*|code|state|samlrequest|samlresponse|hmac|auth|expires|jwt");
+            + "oauth_.*|code|state|samlrequest|samlresponse|hmac|auth|expires|jwt|sid|session.*|jsessionid|.*_token|api_key|apikey|authkey");
 
     private Navigation() {}
 
@@ -60,7 +60,12 @@ public final class Navigation {
     static String pageLink(String url) {
         if (url.length() > 8192 || origin(url).isEmpty()) return "";
         String clean = clean(url);
-        String query = URI.create(clean).getRawQuery();
+        URI link = URI.create(clean);
+        // Reject session IDs carried as path parameters as well as query parameters.
+        String path = link.getPath().toLowerCase(Locale.ROOT);
+        if (path.contains(";jsessionid=") || path.contains(";sessionid=")
+                || path.contains(";sid=")) return "";
+        String query = link.getRawQuery();
         if (query != null) {
             for (String field : query.split("&")) {
                 String key = field.split("=", 2)[0].toLowerCase(Locale.ROOT);

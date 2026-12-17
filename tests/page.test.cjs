@@ -12,6 +12,7 @@ function fixture() {
     {currentSrc:'https://video.example/hidden.m3u8',mediaKeys:{},querySelectorAll:()=>[]},
   ];
   class Element {
+    matches() { return false; }
     querySelectorAll() { return slots; }
   }
   const document = {
@@ -27,7 +28,9 @@ function fixture() {
 
 test('Media probing skips protected sources and applies no CSS for a site exception',()=>{
   const f=fixture();
-  assert.deepEqual(Array.from(f.inspect(false,false,false,[],{})),['https://video.example/a.mp4']);
+  const result=f.inspect(false,false,false,[],{});
+  assert.equal(result.protectedMedia, true);
+  assert.deepEqual(Array.from(result.urls),['https://video.example/a.mp4']);
   assert.equal(f.styles.length,0);
 });
 
@@ -45,10 +48,11 @@ test('Strict classifier requires both a layout match and label, and spares inter
   const f=fixture();
   const hidden=[];
   function slot(id,interactive=false,width=300) {
-    return {id,className:'',children:[],closest:()=>null,querySelector:()=>interactive,
+    return {id,className:'',childNodes:[],closest:()=>null,querySelector:()=>interactive,
       getBoundingClientRect:()=>({width,height:250}),style:{setProperty:()=>hidden.push(id)}};
   }
-  f.slots.push(slot('ad-frame'),slot('video'),slot('ad-action',true),slot('ad-story',false,740));
+  const text = {...slot('ad-editorial'), childNodes:[{}], firstChild:{nodeName:'#text'}};
+  f.slots.push(text, slot('ad-frame'),slot('video'),slot('ad-action',true),slot('ad-story',false,740));
   f.inspect(true,false,true,[],{ad:6});
   assert.deepEqual(hidden,['ad-frame']);
 });

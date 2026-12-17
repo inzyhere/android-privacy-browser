@@ -1,0 +1,52 @@
+diff --git a/chrome/android/java/res/values/ids.xml b/chrome/android/java/res/values/ids.xml
+--- a/chrome/android/java/res/values/ids.xml
++++ b/chrome/android/java/res/values/ids.xml
+@@ -235,6 +235,7 @@
+     <item type="id" name="enable_price_tracking_menu_id" />
+     <item type="id" name="inzy_help" />
+     <item type="id" name="inzy_gemini" />
++    <item type="id" name="inzy_end_private" />
+     <item type="id" name="inzy_tools" />
+     <item type="id" name="inzy_playlists" />
+     <item type="id" name="inzy_allow_ads" />
+diff --git a/chrome/browser/ui/android/strings/android_chrome_strings.grd b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+--- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
++++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+@@ -4567,6 +4567,9 @@
+       <message name="IDS_INZY_GEMINI" desc="Open the Gemini website without sharing page content">
+         Ask Gemini
+       </message>
++      <message name="IDS_INZY_END_PRIVATE" desc="Close this window's private tabs immediately">
++        Close all private tabs in this window
++      </message>
+       <message name="IDS_INZY_CONSOLE" desc="Open the DevTools console for the current tab">
+         Console
+       </message>
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
+@@ -380,7 +380,9 @@
+     private void addInzyTools(MVCListAdapter.ModelList items, @Nullable Tab tab, GURL url) {
+         items.add(inzyItem(R.id.inzy_tools, R.string.inzy_tools));
+         if (tab == null) return;
+-        if (!tab.isOffTheRecord()) {
++        if (tab.isOffTheRecord()) {
++            items.add(inzyItem(R.id.inzy_end_private, R.string.inzy_end_private));
++        } else {
+             items.add(inzyItem(R.id.inzy_playlists, R.string.inzy_playlists));
+             if (InzySettings.profile(mContext).getBoolean("gemini", false)) {
+                 items.add(inzyItem(R.id.inzy_gemini, R.string.inzy_gemini));
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+@@ -4642,6 +4642,10 @@
+         final Tab currentTab = getActivityTab();
+         boolean currentTabIsNtp = isTabNtp(currentTab);
+         if (id == R.id.inzy_help) return InzySettings.help(this);
++        if (id == R.id.inzy_end_private) {
++            if (currentTab != null && currentTab.isOffTheRecord()) terminateIncognitoSession();
++            return true;
++        }
+         if (id == R.id.inzy_gemini) {
+             if (currentTab != null && !currentTab.isOffTheRecord()) InzySettings.gemini(this);
+             return true;

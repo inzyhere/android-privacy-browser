@@ -72,7 +72,7 @@ def build(workspace, lock):
     out.mkdir(parents=True, exist_ok=False)
     env = dict(os.environ, DEPOT_TOOLS_UPDATE="0", SCRIPT_DIR=str(titanium),
                VERSION=lock["chromium"]["version"])
-    env.setdefault("GIT_COMMITTER_NAME", "Indster Build")
+    env.setdefault("GIT_COMMITTER_NAME", "Inzy Build")
     env.setdefault("GIT_COMMITTER_EMAIL", "build@localhost")
     env.pop("GCLIENT_FILE", None)
     env["PATH"] = str(depot) + os.pathsep + os.environ.get("PATH", os.defpath)

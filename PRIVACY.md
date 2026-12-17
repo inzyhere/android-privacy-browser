@@ -6,10 +6,11 @@ This notice describes the source configuration. A network audit of a complete An
 
 Chromium stores normal browsing history, site data, permissions, bookmarks, downloads, tabs and local passwords in its profile. New-tab shortcuts use local history. Use **Delete browsing data** to review and clear Chromium data. Private browsing uses an off-the-record profile. Closing private tabs cannot erase files you saved, activity a website observed or records kept by a network provider.
 
-Inzy keeps protection choices, optional site scripts, playlist titles and links, document references, media positions and optional shortcut preferences in app storage. Delete playlist entries from Playlists and remove scripts on the corresponding site. These items are separate from Chromium’s browsing-data dialog. Clearing app storage removes local settings and can destroy local passwords. Delete exports and downloaded documents separately through the document provider.
+Inzy keeps protection choices, optional site scripts, playlist titles and links, document references, media positions and optional shortcut preferences in app storage. Delete playlist entries from Playlists and revoke scripts under **Site script permissions**. These items are separate from Chromium’s browsing-data dialog. Clearing app storage removes local settings and can destroy local passwords. Delete exports and downloaded documents separately through the document provider.
 
 ## Connections
 
+- Google is the initial search provider. Submitted searches go to your selected provider. Change it under Settings → Search engine. Browser search suggestions remain off by default.
 - Sites, search providers and extensions receive requests you make. Review permissions before installing extensions. Private access should remain off unless specifically needed.
 - Network rules and the optional cosmetic classifier are generated at build time. The project has no profile server, advertising SDK or cloud classifier. Metrics reporting, browser account sign-in, prefetch preferences and search suggestions are restricted through upstream patches. Chromium, Android, extensions and document providers may make independent network requests.
 - Opening a media source can contact its host to fetch a playlist or size. Saving sends requests for the selected file or segments. The downloader does not copy browser cookies. Media URLs may themselves include tokens. Notification text and downloaded files can be visible outside the app.

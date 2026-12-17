@@ -1,0 +1,17 @@
+# Inzy-maintained, third-party subresources only. One host per line.
+0.0.0.0 ad.doubleclick.net
+0.0.0.0 securepubads.g.doubleclick.net
+0.0.0.0 pagead2.googlesyndication.com
+0.0.0.0 googleads.g.doubleclick.net
+0.0.0.0 bat.bing.com
+0.0.0.0 analytics.tiktok.com
+0.0.0.0 pixel.adsafeprotected.com
+0.0.0.0 px.ads.linkedin.com
+0.0.0.0 tr.snapchat.com
+0.0.0.0 analytics.twitter.com
+0.0.0.0 static.hotjar.com
+0.0.0.0 script.hotjar.com
+0.0.0.0 sb.scorecardresearch.com
+0.0.0.0 stats.g.doubleclick.net
+0.0.0.0 www.google-analytics.com
+0.0.0.0 region1.google-analytics.com

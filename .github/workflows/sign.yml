@@ -50,6 +50,11 @@ jobs:
           gh run download "$BUILD_RUN" --name inzy-arm64-candidate --dir candidate
           echo "$HASH  candidate/Inzy-arm64.apk" | sha256sum --check
           sdk="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$sdk/zipalign" -c -P 16 4 candidate/Inzy-arm64.apk
+          if "$sdk/apksigner" verify candidate/Inzy-arm64.apk; then
+            echo "::error::Candidate still carries a signature"
+            exit 1
+          fi
           "$sdk/aapt2" dump badging candidate/Inzy-arm64.apk > badging
           grep -Fq "package: name='com.inzyhere.privacybrowser'" badging
           grep -Fq "native-code: 'arm64-v8a'" badging
@@ -74,6 +79,7 @@ jobs:
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs Inzy-arm64.apk > certs
           [[ "$(awk '/Signer.*certificate SHA-256 digest: / {print $NF}' certs | sort -u)" == "$CERT" ]]
           grep -Fxq "Number of signers: 1" certs
+          "$BUILD_TOOLS/zipalign" -c -P 16 4 Inzy-arm64.apk
           sha256sum Inzy-arm64.apk > SHA256SUMS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
