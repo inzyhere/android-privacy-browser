@@ -420,7 +420,7 @@ index 5f19f60..0e43654 100644
    auto tab = base::WrapUnique(new TabAndroid(profile, tab_id));
    tab->web_contents_ = std::move(web_contents);
 +  if (tab->web_contents_) {
-+    tab->inzy_media_ = std::make_unique<InzyMediaObserver>(tab);
++    tab->inzy_media_ = std::make_unique<InzyMediaObserver>(tab.get());
 +  }
    if (tab->web_contents_) {
      tabs::TabLookupFromWebContents::CreateForWebContents(
