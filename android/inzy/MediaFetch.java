@@ -6,6 +6,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
 import java.net.InetAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -109,27 +110,42 @@ final class MediaFetch {
 
     // Retry an interrupted transfer only with a strong validator and a matching range.
     static void save(URI url, File dest, AtomicBoolean cancelled, Progress progress) throws IOException {
+        save(url, dest, cancelled, progress, MediaFetch::open);
+    }
+
+    interface Connection { HttpURLConnection open(URI url) throws IOException; }
+
+    static void save(URI url, File dest, AtomicBoolean cancelled, Progress progress,
+            Connection connection) throws IOException {
         String etag = null;
         long length = -1;
         for (int attempt = 0; attempt < 3 && !cancelled.get(); attempt++) {
             long offset = etag == null ? 0 : dest.length();
-            HttpsURLConnection c = open(url);
+            if (Thread.currentThread().isInterrupted()) throw new IOException("Interrupted");
+            HttpURLConnection c = connection.open(url);
             try {
                 if (offset > 0) {
                     c.setRequestProperty("Range", "bytes=" + offset + "-");
                     c.setRequestProperty("If-Range", etag);
                 }
                 int status = c.getResponseCode();
+                String acceptedTag = etag;
                 if (status == 200) {
                     offset = 0;
                     length = c.getContentLengthLong();
                     String tag = c.getHeaderField("ETag");
-                    etag = tag != null && tag.startsWith("\"") ? tag : null;
+                    // Do not associate a new validator with old bytes if opening the body fails.
+                    etag = null;
+                    acceptedTag = tag != null && tag.matches("\"[!#-~]*\"") ? tag : null;
                 } else if (status != 206 || offset == 0 || length <= 0
                         || !etag.equals(c.getHeaderField("ETag"))
                         || !("bytes " + offset + "-" + (length - 1) + "/" + length)
                                 .equals(c.getHeaderField("Content-Range"))) {
                     throw new IOException("Unavailable or changed file");
+                }
+                String encoding = c.getContentEncoding();
+                if (encoding != null && !"identity".equalsIgnoreCase(encoding)) {
+                    throw new IOException("Unexpected content encoding");
                 }
                 String type = c.getContentType();
                 if (type != null && type.toLowerCase(Locale.ROOT).startsWith("text/")) {
@@ -137,11 +153,15 @@ final class MediaFetch {
                 }
                 try (InputStream in = c.getInputStream();
                         OutputStream out = new FileOutputStream(dest, offset > 0)) {
+                    etag = acceptedTag;
                     byte[] buf = new byte[65536];
                     long count = offset;
                     int last = -1;
                     for (int n; (n = in.read(buf)) != -1;) {
-                        if (cancelled.get()) throw new IOException("Cancelled");
+                        if (cancelled.get() || Thread.currentThread().isInterrupted()) {
+                            throw new IOException("Cancelled");
+                        }
+                        if (length >= 0 && n > length - count) throw new IOException("Excess bytes");
                         out.write(buf, 0, n);
                         count += n;
                         if (length > 0) {
@@ -153,7 +173,7 @@ final class MediaFetch {
                     return;
                 }
             } catch (IOException e) {
-                if (attempt == 2 || cancelled.get()) throw e;
+                if (attempt == 2 || cancelled.get() || Thread.currentThread().isInterrupted()) throw e;
                 if (length <= 0 || dest.length() >= length) etag = null;
             } finally {
                 c.disconnect();

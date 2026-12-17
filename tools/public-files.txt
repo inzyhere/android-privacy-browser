@@ -21,6 +21,7 @@ android/inzy/MediaSaveService.java
 android/inzy/Navigation.java
 android/inzy/PlayerActivity.java
 android/inzy/Remux.java
+android/inzy/Transfers.java
 android/page.js
 branding/icon-108.png
 branding/icon-144.png
@@ -65,6 +66,7 @@ tests/device/control.png
 tests/device/index.html
 tests/device/tools.html
 tests/java/FeatureTest.java
+tests/java/TransferTest.java
 tests/page.test.cjs
 tests/run-java.sh
 tests/test_apply_android_history_tiles.py
