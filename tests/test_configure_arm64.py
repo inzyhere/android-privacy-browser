@@ -34,3 +34,14 @@ class ConfigureArm64Tests(unittest.TestCase):
     def test_rejects_unexpected_upstream_app_identity(self):
         with self.assertRaisesRegex(ValueError, "manifest_package"):
             configure(PROFILE.replace("io.github.jqssun.helium", "example.browser"))
+
+    def test_other_abis_are_explicit_test_targets_only(self):
+        for abi, cpu in [("arm64-v8a", "arm64"), ("armeabi-v7a", "arm"), ("x86_64", "x64")]:
+            args = configure(PROFILE, abi=abi)
+            self.assertIn(f'target_cpu = "{cpu}"', args)
+            self.assertIn(TEST_PACKAGE, args)
+            if abi != "arm64-v8a":
+                with self.assertRaisesRegex(ValueError, "ARM64"):
+                    configure(PROFILE, RELEASE_PACKAGE, abi=abi)
+        with self.assertRaisesRegex(ValueError, "Unsupported"):
+            configure(PROFILE, abi='x86_64\nenable_reporting = true')

@@ -24,6 +24,22 @@ public final class InzySettings {
 
     static final String[] OPTIONS = {"cosmetic", "consent", "strict", "clean"};
 
+    public static boolean quickClearEnabled(Context context) {
+        return profile(context).getBoolean("quick_clear", false);
+    }
+
+    private static void quickClearSetting(Activity activity) {
+        boolean enabled = quickClearEnabled(activity);
+        new AlertDialog.Builder(activity).setTitle("One-tap clearing")
+                .setMessage("Add “Delete last 15 minutes now” to the regular tab menu. "
+                        + "One tap clears recent history, cookies, site data and cache and closes "
+                        + "eligible tabs without asking again. It can sign you out. "
+                        + "Bookmarks and saved passwords are kept.")
+                .setPositiveButton(enabled ? "Remove shortcut" : "Enable shortcut",
+                        (d, which) -> profile(activity).edit().putBoolean("quick_clear", !enabled).apply())
+                .setNegativeButton("Cancel", null).show();
+    }
+
     public static boolean protections(Activity activity, Runnable onApplied) {
         SharedPreferences prefs = profile(activity);
         String[] modes = {"Standard", "Strict · experimental local classifier", "Custom"};
@@ -49,7 +65,8 @@ public final class InzySettings {
                             .setMultiChoiceItems(labels, values, (d, i, selected) -> values[i] = selected)
                             .setPositiveButton("Apply", (d, which) -> save.run())
                             .setNegativeButton("Cancel", null).show();
-                }).setNegativeButton("Cancel", null).show();
+                }).setNeutralButton("One-tap clearing", (d, which) -> quickClearSetting(activity))
+                .setNegativeButton("Cancel", null).show();
         return true;
     }
 

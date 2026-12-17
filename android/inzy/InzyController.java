@@ -24,6 +24,7 @@ import java.io.OutputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -60,7 +61,7 @@ public final class InzyController {
     private boolean destroyed;
 
     private static final class Page {
-        final LinkedHashSet<String> media = new LinkedHashSet<>();
+        final Map<String, String> media = new LinkedHashMap<>();
         boolean applied;
         boolean protectedMedia;
     }
@@ -136,11 +137,18 @@ public final class InzyController {
         worker.shutdownNow();
     }
 
-    public void candidate(Object tab, String url) {
-        if (!live() || MediaFetch.format(url).isEmpty()) return;
+    public void candidate(Object tab, String url, String mime) {
+        if (!live()) return;
+        String format = MediaFetch.format(url, mime);
+        if (format.isEmpty()) return;
         Page page = pages.computeIfAbsent(tab, key -> new Page());
         if (page.protectedMedia) return;
-        if (page.media.size() < 32) page.media.add(url);
+        if (page.media.containsKey(url)) {
+            if (!mime.isEmpty()) page.media.put(url, format);
+            return;
+        }
+        if (page.media.size() >= 32) return;
+        page.media.put(url, format);
         if (host.tab() == tab) button(page);
     }
 
@@ -162,7 +170,8 @@ public final class InzyController {
         boolean allowed = host.filtered();
         boolean first = !page.applied;
         String code = PageTools.inspect(first && allowed && prefs.getBoolean("cosmetic", true),
-                allowed && prefs.getBoolean("consent", false), prefs.getBoolean("strict", false));
+                first && allowed && prefs.getBoolean("consent", false),
+                first && allowed && prefs.getBoolean("strict", false));
         host.script(url, code, false, result -> {
             if (!active(page) || !url.equals(host.page())) return;
             try {
@@ -173,7 +182,7 @@ public final class InzyController {
                 }
                 JSONArray urls = probe.getJSONArray("urls");
                 page.applied = true;
-                for (int i = 0; i < Math.min(32, urls.length()); ++i) candidate(tab, urls.optString(i));
+                for (int i = 0; i < Math.min(32, urls.length()); ++i) candidate(tab, urls.optString(i), "");
             } catch (Exception ignored) {}
         });
         if (!host.privateTab()) {
@@ -347,18 +356,17 @@ public final class InzyController {
     }
 
     private void listVideos(Page page) {
-        List<String> urls = new ArrayList<>(page.media);
+        List<String> urls = new ArrayList<>(page.media.keySet());
         List<String> options = new ArrayList<>();
         for (String address : urls) {
             URI src = URI.create(address);
-            String path = src.getPath();
-            options.add(MediaFetch.format(address) + " · " + src.getHost() + "\n"
-                    + path.substring(path.lastIndexOf('/') + 1));
+            options.add(page.media.get(address).toUpperCase(java.util.Locale.ROOT) + " · "
+                    + src.getHost() + " · " + (options.size() + 1));
         }
         choose("Page videos", options, i -> {
             if (!active(page)) return;
             URI source = URI.create(urls.get(i));
-            if (MediaFetch.format(source.toString()).equals("m3u8")) qualities(page, source);
+            if ("m3u8".equals(page.media.get(urls.get(i)))) qualities(page, source);
             else preview(page, source, false, 0);
         });
     }
@@ -418,7 +426,7 @@ public final class InzyController {
         if (bytes > 0) description += " · " + (hls ? "approximately " : "")
                 + android.text.format.Formatter.formatFileSize(activity, bytes);
         List<String> actions = new ArrayList<>();
-        actions.add("Download " + (hls ? "MP4" : MediaFetch.format(source.toString())));
+        actions.add("Download " + (hls ? "MP4" : page.media.get(source.toString())));
         actions.add("Show video on page");
         if (!host.privateTab()) actions.add("Save page to playlist");
         choose(description, actions, i -> {
@@ -443,7 +451,8 @@ public final class InzyController {
     private void save(Page page, URI source, boolean hls) {
         if (!active(page) || page.protectedMedia) return;
         boolean incognito = host.privateTab();
-        String ext = hls ? "mp4" : MediaFetch.format(source.toString());
+        String ext = hls ? "mp4" : page.media.get(source.toString());
+        if (ext == null || ext.equals("m3u8")) return;
         String mime = "mkv".equals(ext) ? "video/x-matroska" : "video/" + ext;
         String title = incognito ? "Private downloads remain on this device" : "Save video from " + source.getHost();
         prompt(title, incognito ? "Video" : safeName(host.title()), false, input -> {

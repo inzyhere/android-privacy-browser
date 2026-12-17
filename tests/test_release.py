@@ -38,3 +38,17 @@ class ReleaseTests(unittest.TestCase):
                 archive.writestr("assets/file", "duplicate")
             with self.assertRaisesRegex(ValueError, "Duplicate"):
                 inventory(apk)
+
+    def test_publish_requires_reviewed_draft_with_notices_and_only_one_apk(self):
+        from tools.release import reviewed_assets
+        tag, digest = "v1.0.0", "a" * 64
+        files = ["Inzy-arm64.apk", "SHA256SUMS", "THIRD_PARTY_NOTICES.md", "Inzy-source.tar.xz"]
+        assets = [dict(id=i, name=n, state="uploaded", size=100) for i, n in enumerate(files)]
+        draft = dict(draft=True, prerelease=False, tag_name=tag, body="Reviewed changes", assets=assets)
+        self.assertEqual(len(reviewed_assets(draft, tag, digest)), 4)
+        for change in [dict(draft=False), dict(prerelease=True), dict(tag_name="v1.0.1"),
+                       dict(body=""), dict(assets=assets[:2]), dict(assets=assets + [assets[0]]),
+                       dict(assets=assets + [dict(assets[0], id=10, name="unknown.apk")]),
+                       dict(assets=[dict(assets[0], state="new")] + assets[1:])]:
+            with self.assertRaises(ValueError):
+                reviewed_assets(dict(draft, **change), tag, digest)

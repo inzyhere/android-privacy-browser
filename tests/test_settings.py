@@ -32,3 +32,19 @@ class SettingsTests(unittest.TestCase):
                         self.verify(switch, {"inzy_inspect"})
                 else:
                     self.verify(switch, {"inzy_inspect"})
+
+    def test_one_tap_clear_is_opt_in_and_respects_profile_and_policy(self):
+        root = Path(__file__).resolve().parents[1]
+        settings = (root / "android/inzy/InzySettings.java").read_text()
+        self.assertIn('getBoolean("quick_clear", false)', settings)
+        self.assertNotIn("quick_clear", settings.split("OPTIONS = ", 1)[1].split(";", 1)[0])
+        patch = (root / "patches/11-quick-clear.patch").read_text()
+        self.assertIn("!currentTab.isOffTheRecord()", patch)
+        self.assertIn("InzySettings.quickClearEnabled(this)", patch)
+        method = patch.split("public void clearLast15Minutes()", 1)[1]
+        front = method.split("mDelegate.performQuickDelete(", 1)[0]
+        for guard in ["mProfile.isOffTheRecord()", "mDelegate.isInMultiWindowMode()",
+                      "Pref.ALLOW_DELETING_BROWSER_HISTORY", "showDialog();"]:
+            self.assertIn(guard, front)
+        self.assertEqual(method.count("TimePeriod.LAST_15_MINUTES"), 2)
+        self.assertNotIn("TimePeriod.ALL_TIME", method)

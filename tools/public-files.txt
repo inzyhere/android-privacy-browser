@@ -2,6 +2,7 @@
 .gitattributes
 .github/workflows/arm64-apk.yml
 .github/workflows/pages.yml
+.github/workflows/publish.yml
 .github/workflows/sign.yml
 .github/workflows/source-checks.yml
 .gitignore
@@ -21,6 +22,7 @@ android/inzy/MediaSaveService.java
 android/inzy/Navigation.java
 android/inzy/PlayerActivity.java
 android/inzy/Remux.java
+android/inzy/Transfers.java
 android/page.js
 branding/icon-108.png
 branding/icon-144.png
@@ -59,12 +61,14 @@ patches/07-hardware-privacy.patch
 patches/08-media-lifecycle.patch
 patches/09-quiet-home.patch
 patches/10-end-private-session.patch
+patches/11-quick-clear.patch
 tests/device/2x2.gif
 tests/device/ad728.png
 tests/device/control.png
 tests/device/index.html
 tests/device/tools.html
 tests/java/FeatureTest.java
+tests/java/TransferTest.java
 tests/page.test.cjs
 tests/run-java.sh
 tests/test_apply_android_history_tiles.py
@@ -115,6 +119,7 @@ tools/prepare_arm64_workspace.py
 tools/prepare_extension_policy.py
 tools/prepare_upstream.py
 tools/public-files.txt
+tools/release.py
 tools/search_policy.py
 tools/stage_arm64_inputs.py
 tools/unsigned_apk.py

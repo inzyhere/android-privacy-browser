@@ -72,6 +72,15 @@ public final class FeatureTest {
         rejects("#EXTINF:3,\n#EXT-X-ENDLIST");
         require(MediaFetch.format("https://cdn.example/video.MP4?t=1").equals("mp4"));
         require(MediaFetch.format("https://cdn.example/video.m3u8#x").isEmpty());
+        String cdn = "https://cdn.example/stream?id=77";
+        require(MediaFetch.format(cdn, "video/mp4").equals("mp4"));
+        require(MediaFetch.format(cdn, "VIDEO/WEBM; codecs=vp9").equals("webm"));
+        require(MediaFetch.format(cdn, "video/x-matroska").equals("mkv"));
+        require(MediaFetch.format(cdn, "application/vnd.apple.mpegurl").equals("m3u8"));
+        require(MediaFetch.format(cdn, "video/mp2t").isEmpty());
+        require(MediaFetch.format(cdn, "application/dash+xml").isEmpty());
+        require(MediaFetch.format("http://cdn.example/video", "video/mp4").isEmpty());
+        require(MediaFetch.format("https://user@host.example/video", "video/mp4").isEmpty());
         require(MediaFetch.format("file:///local.mp4").isEmpty());
         require(MediaFetch.format("https://user:pass@cdn.example/film.webm").isEmpty());
         require(MediaFetch.format("https://example.org/?name=x.mkv").isEmpty());

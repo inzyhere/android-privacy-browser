@@ -8,6 +8,12 @@ on:
         type: boolean
         default: false
 
+      abi:
+        description: Android ABI (ARMv7 and x86-64 are experimental test targets)
+        type: choice
+        options: [arm64-v8a, armeabi-v7a, x86_64]
+        default: arm64-v8a
+
       release_candidate:
         description: Build with the distribution package ID, pending signing and review
         type: boolean
@@ -24,6 +30,7 @@ jobs:
   apk:
     if: >-
       inputs.build_arm64 &&
+      (!inputs.release_candidate || inputs.abi == 'arm64-v8a') &&
       github.ref_protected &&
       github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
       vars.INZY_BUILD_RUNNER != ''
@@ -52,26 +59,30 @@ jobs:
           fi
           cat "$RUNNER_TEMP/capacity.txt"
 
-      - name: Build and verify ARM64 APK
+      - name: Build and verify single-ABI APK
         env:
+          ABI: ${{ inputs.abi }}
           CANDIDATE: ${{ inputs.release_candidate }}
         run: |
           build="$RUNNER_TEMP/inzy-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           python3 -m tools.browser check
           options=()
           if [[ "$CANDIDATE" == true ]]; then options+=(--release-candidate); fi
-          python3 -m tools.browser build "$build" --jobs 4 "${options[@]}"
-          mkdir -p "$RUNNER_TEMP/inzy-output"
+          python3 -m tools.browser build "$build" --abi "$ABI" --jobs 4 "${options[@]}"
+          label="$ABI"
+          if [[ "$ABI" == arm64-v8a ]]; then label=arm64; fi
+          echo "APK_LABEL=$label" >> "$GITHUB_ENV"
+          mkdir "$RUNNER_TEMP/inzy-output"
           apk=ChromePublic.apk
           if [[ "$CANDIDATE" == true ]]; then apk=Inzy-unsigned.apk; fi
-          cp "$build/src/out/Inzy/apks/$apk" "$RUNNER_TEMP/inzy-output/Inzy-arm64.apk"
+          cp "$build/src/out/Inzy/apks/$apk" "$RUNNER_TEMP/inzy-output/Inzy-$label.apk"
           cd "$RUNNER_TEMP/inzy-output"
-          sha256sum Inzy-arm64.apk | tee -a "$GITHUB_STEP_SUMMARY"
+          sha256sum "Inzy-$label.apk" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload verified APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          path: ${{ runner.temp }}/inzy-output/Inzy-arm64.apk
-          name: inzy-arm64-${{ inputs.release_candidate && 'candidate' || 'test' }}
+          path: ${{ runner.temp }}/inzy-output/Inzy-${{ env.APK_LABEL }}.apk
+          name: inzy-${{ env.APK_LABEL }}-${{ inputs.release_candidate && 'candidate' || 'test' }}
           if-no-files-found: error
           retention-days: 7
