@@ -5,6 +5,7 @@ import subprocess
 
 # Match the exclusions in pinned Titanium build.sh. Review with each rebase.
 EXCLUDED = (
+    "0124-set-default-search-engine-to-DuckDuckGo.patch",
     "*trichrome-apk-build-targets.patch", "*trichrome-browser-apk-targets.patch",
     "*detailed-language*.patch", "*supported-language*.patch",
     "*javascript-optimizer-site-setting.patch", "*javascript-optimizer-settings-UI.patch",

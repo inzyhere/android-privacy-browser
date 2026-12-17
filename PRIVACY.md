@@ -10,6 +10,7 @@ Inzy keeps protection choices, optional site scripts, playlist titles and links,
 
 ## Connections
 
+- Google is the initial search provider. Submitted searches go to your selected provider. Change it under Settings → Search engine. Browser search suggestions remain off by default.
 - Sites, search providers and extensions receive requests you make. Review permissions before installing extensions. Private access should remain off unless specifically needed.
 - Network rules and the optional cosmetic classifier are generated at build time. The project has no profile server, advertising SDK or cloud classifier. Metrics reporting, browser account sign-in, prefetch preferences and search suggestions are restricted through upstream patches. Chromium, Android, extensions and document providers may make independent network requests.
 - Opening a media source can contact its host to fetch a playlist or size. Saving sends requests for the selected file or segments. The downloader does not copy browser cookies. Media URLs may themselves include tokens. Notification text and downloaded files can be visible outside the app.

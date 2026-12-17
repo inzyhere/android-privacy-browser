@@ -12,7 +12,7 @@ import tempfile
 import urllib.request
 from xml.etree import ElementTree
 
-from tools import apply_android_history_tiles as history_tiles, apply_top_omnibox, page_tools
+from tools import apply_android_history_tiles as history_tiles, apply_top_omnibox, page_tools, search_policy
 from tools.configure_arm64 import RELEASE_PACKAGE, TEST_PACKAGE, configure as arm64_profile
 from tools.prepare_upstream import ROOT, checkout, git, load_pin, verify_gitlink
 
@@ -21,7 +21,8 @@ CACHE = Path.home() / ".cache" / "privacy-browser"
 # Pinned Vanadium series. Follow Titanium's phone compatibility exclusions,
 # keep HTTPS component updates & card suppression, omit package migration
 # and the separate config APK's index cleanup and regional rule payloads.
-SKIP = {43, 61, 106, 116, 122, 125, 128, 157, 173, 197, 199, 207, 230, 242, 282}
+# 0124 changes the default provider. Retain Chromium’s Google fallback instead.
+SKIP = {43, 61, 106, 116, 122, 124, 125, 128, 157, 173, 197, 199, 207, 230, 242, 282}
 EXTRA = [
     "chrome/VERSION",
     "DEPS",
@@ -35,6 +36,7 @@ EXTRA = [
     "chrome/android/java/res/xml/appearance_preferences.xml",
     "chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/NightModeUtils.java",
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/settings/AddressBarPreference.java",
+    search_policy.FILE,
     str(history_tiles.BRIDGE),
     str(history_tiles.TOP_SITES),
     str(apply_top_omnibox.CONTROLLER),
@@ -143,6 +145,7 @@ def check(cache, ti, rules, syntax=False, resources=False):
         src = Path(temp) / "src"
         ref = snapshot(cache, "chromium", LOCK["chromium"]["commit"],
                        inputs(patches) | set(EXTRA), src)
+        search_policy.check(LOCK["search_data"], dependency(ref, search_policy.DATA), cache=cache)
         v8 = sorted((ti / "vanadium/subprojects_patches/v8").glob("*.patch"))
         snapshot(cache, "v8", dependency(ref, "v8"), inputs(v8), src / "v8")
         apply(src / "v8", v8)
@@ -153,7 +156,7 @@ def check(cache, ti, rules, syntax=False, resources=False):
             check_java(src)
         if resources:
             compile_settings(src)
-        print("Source check passed. Search data patches, GN, APK and device checks require a full build.")
+        print("Source check passed. GN, APK and device checks require a full build.")
 
 
 ANDROID_SOURCES = Path("chrome/android/java/src/org/chromium/chrome/browser/inzy")
@@ -281,6 +284,7 @@ def compile_settings(src):
 
 
 def validate(src):
+    search_policy.validate_source((src / search_policy.FILE).read_text())
     for path, keys in SETTINGS.items():
         validate_preferences(src / path, keys)
     android_java = "chrome/android/java/src/org/chromium/chrome/browser/"
@@ -391,11 +395,15 @@ def build(work, jobs, package=TEST_PACKAGE, *, install_deps=True):
                    cwd=work, env=env, check=True)
     require(git(src, "rev-parse", "HEAD") == LOCK["chromium"]["commit"], "gclient changed Chromium")
     apply(src, series(ti))
-    for name in ("v8", "third_party/search_engines_data/resources"):
-        require(git(src / name, "rev-parse", "HEAD") == dependency(src, name), f"Wrong {name} pin")
-        patches = sorted((ti / "vanadium/subprojects_patches" / name).glob("*.patch"))
-        require(patches, f"No patches for {name}")
-        apply(src / name, patches)
+    require(git(src / "v8", "rev-parse", "HEAD") == dependency(src, "v8"), "Wrong V8 pin")
+    v8 = sorted((ti / "vanadium/subprojects_patches/v8").glob("*.patch"))
+    require(v8, "Missing V8 patches")
+    apply(src / "v8", v8)
+    # Keep Chromium's regional lists untouched. Vanadium moves DuckDuckGo ahead of Google.
+    regional = src / search_policy.DATA
+    require(git(regional, "rev-parse", "HEAD") == dependency(src, search_policy.DATA),
+            "Wrong regional search data revision")
+    search_policy.check(LOCK["search_data"], dependency(src, search_policy.DATA), checkout=regional)
     configure(src, ti, rules, package)
     if install_deps:
         subprocess.run(["build/install-build-deps.sh", "--android", "--no-prompt"],

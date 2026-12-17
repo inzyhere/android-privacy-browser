@@ -1,16 +1,17 @@
-# Android Privacy Browser · Inzy
+# Inzy Browser for Android
 
 <img src="branding/icon-96.png" alt="Inzy compass and shield" width="72">
 
-Inzy is the working name of this privacy-focused Android browser built from pinned Chromium **159.0.8154.58**. Its native `chrome_public_apk` includes Blink, V8, Chromium networking and sandboxing. The Android UI uses Chromium’s Java views and preferences. The repository contains patches, Android source, rule generation, upstream pins and ARM64 build tooling.
+Inzy is a privacy-focused Android browser built from pinned Chromium **159.0.8154.58**. Its native `chrome_public_apk` includes Blink, V8, Chromium networking and sandboxing. The Android UI uses Chromium’s Java views and preferences. The repository contains patches, Android source, rule generation, upstream pins and ARM64 build tooling.
 
 [Architecture and implementation plan](docs/inzy-blueprint.md) · [Buildkite instructions](docs/arm64-test-build.md#buildkite) · [Historical device checkpoint](docs/indster-checkpoint.md)
 
-**Development status** — Source checks exercise the Chromium and V8 patches. The Android overlays compile against SDK 36 and Media3 in isolation. A full dependency sync, search data patching, GN generation, integrated build, signing and phone tests are still outstanding. The earlier Buildkite #7 APK confirmed the baseline on Android 16. This integrated version still needs a new build. Treat saved data and browser features as experimental.
+**Development status** — Source checks exercise the Chromium and V8 patches. The Android overlays compile against SDK 36 and Media3 in isolation. A full dependency sync, GN generation, integrated build, signing and phone tests are still outstanding. The earlier Buildkite #7 APK confirmed the baseline on Android 16. This integrated version still needs a new build. Treat saved data and browser features as experimental.
 
 ## Using Inzy
 
 - **Start page** — One top address and search bar, a tab switcher and a three-dot menu. Up to eight frequent sites come from local history. A fresh profile has no tiles. There is no start-page logo or second search field.
+- **Search** — Google is the default on new profiles. Select another provider under Settings → Search engine. Existing choices, regional choice screens and enterprise policies take precedence.
 - **Settings** — Search the native settings, choose a default browser and search engine, manage tabs, site permissions, notifications, languages, downloads, accessibility and appearance. System, Light, Dark and optional website darkening are under Appearance → Theme. Some rows depend on the device.
 - **Passwords** — Settings → Autofill and passwords keeps the local manager, addresses and payment preferences. Google Password Manager opens `passwords.google.com`. Android handles provider selection, including Google where installed and supported. Inzy does not sync with a Chrome account.
 - **Page menu** — New incognito tab, bookmarks, history, recent tabs, downloads, delete browsing data, site controls, Zoom, sharing, find, reading mode, desktop site, settings and help. Page and policy checks determine availability. Translation depends on Chromium service support. The optional Gemini shortcut opens its website without passing the current page.
