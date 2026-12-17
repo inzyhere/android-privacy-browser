@@ -42,8 +42,11 @@ class HistoryTilesOverlayTest(unittest.TestCase):
         self.bridge.write_text(tool.ANCHOR)
         tool.apply(self.root)
         result = self.top_sites.read_text()
-        self.assertIn("BUILDFLAG(IS_ANDROID) ||", result)
-        self.assertIn("!base::FeatureList::IsEnabled(kOrganicRepeatableQueries)", result)
+        android, desktop = result.split("#else\n")
+        self.assertIn("#if BUILDFLAG(IS_ANDROID)", android)
+        self.assertIn("request->queries = KeywordSearchTermVisitList();", android)
+        self.assertNotIn("QueryMostRepeatedQueriesForKeyword", android)
+        self.assertEqual(desktop, tool.TOP_SITES_ANCHOR + "\n#endif\n")
 
     def test_android_uses_neither_aurora_ai_shortcut_layout(self):
         self.bridge.write_text(tool.ANCHOR)
