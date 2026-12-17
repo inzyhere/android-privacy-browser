@@ -1,41 +1,49 @@
-# Inzy · Android Privacy Browser
+# Inzy for Android
 
 <img src="branding/icon-96.png" alt="Inzy compass and shield" width="72">
 
-Inzy is an Android browser project built from Chromium **159.0.8154.58** with Blink, V8, Chromium networking and sandboxing. This repository holds the Android changes, source pins and ARM64 build tooling. The target is Chromium’s native `chrome_public_apk`. No Android System WebView wrapper or bundled companion extension is involved.
+Inzy is a privacy-focused Android browser built from pinned Chromium **159.0.8154.58**. Its native `chrome_public_apk` includes Blink, V8, Chromium networking and sandboxing. The Android UI uses Chromium’s Java views and preferences. The repository contains patches, Android source, rule generation, upstream pins and ARM64 build tooling.
 
-**Status** — The patches have been exercised against pinned Chromium and V8 sources. The full dependency sync, search engine patches, GN generation, compilation and Android behavior still need validation. Treat this as test-build source. No release or update service is configured.
+**Development status** — Source checks exercise the Chromium and V8 patches. The Android overlays compile against SDK 36 and Media3 in isolation. A full dependency sync, search data patching, GN generation, integrated build, signing and phone tests are still outstanding. No installable release has been verified. Treat saved data and browser features as experimental.
 
-## Browser design
+## Using Inzy
 
-- On phones the single address and search bar defaults to the top. The new tab page shows up to eight local top sites in a four-column grid with no logo or second search field. Bookmarks and private tabs are in the overflow menu. Settings → Appearance → Theme supports System, Light, Dark and optional website darkening. Chromium supplies tab management, downloads and site permissions.
-- The build converts pinned EasyList and EasyPrivacy inputs into a native Chromium subresource filter. It uses an uncompressed APK asset and a versioned local index. The site menu changes the current origin’s ads permission and reloads the tab. It ignores actions from stale tabs or pages.
-- HTTPS-only mode, blocked third-party cookies, reduced language exposure, restricted WebRTC, strict site isolation and DuckDuckGo fallback come from Vanadium. Search suggestions, network prediction, sign-in and default metrics reporting are disabled. No Rewards, sponsored placements, Wallet or advertising SDK is added.
-- The Extensions menu uses Chromium’s Web Store and management UI. For eligible extension installs requesting host access, the site access prompt defaults to **On click**. Keep private access off unless explicitly needed. Manifest V3 is the normal path. Legacy Manifest V2 is experimental and disabled by default at `chrome://flags/#inzy-legacy-manifest-v2`. Store availability, API coverage and individual extension compatibility vary.
+- **Start page** — One top address and search bar, a tab switcher and a three-dot menu. Up to eight frequent sites come from local history. A fresh profile has no tiles. There is no start-page logo or second search field.
+- **Settings** — Search the native settings, choose a default browser and search engine, manage tabs, site permissions, notifications, languages, downloads, accessibility and appearance. System, Light, Dark and optional website darkening are under Appearance → Theme. Some rows depend on the device.
+- **Passwords** — Settings → Autofill and passwords keeps the local manager, addresses and payment preferences. Google Password Manager opens `passwords.google.com`. Android handles provider selection, including Google where installed and supported. Inzy does not sync with a Chrome account.
+- **Page menu** — New incognito tab, bookmarks, history, recent tabs, downloads, delete browsing data, site controls, Zoom, sharing, find, reading mode, desktop site, settings and help. Page and policy checks determine availability. Translation depends on Chromium service support. The optional Gemini shortcut opens its website without passing the current page.
+- **Developer options** — Under Settings → Developer options, enable **On-device DevTools** for Inspect, Console and View page source on regular web tabs. The switch defaults off. Native tracing remains available. See the [device checklist](docs/arm64-test-build.md).
+- **Privacy and page tools** — Reader view, local protection presets, consent overlay hiding, per-origin scripts, media detection, playlist links, local playback and encrypted backup. See [feature behavior and limits](docs/features.md) and [privacy](PRIVACY.md).
+- **Extensions** — Chromium’s Web Store and management UI, with **On click** as the initial choice on eligible host access prompts. Manifest V3 is the normal path. Legacy Manifest V2 is experimental and off by default at `chrome://flags/#inzy-legacy-manifest-v2`. Store installation, APIs and compatibility require device tests.
 
-This filter handles the network rules supported by Chromium’s converter. Cosmetic hiding, scriptlets and Brave’s Rust engine are outside this implementation. First-run indexing is asynchronous. Filter updates require a new build. Privacy defaults reduce exposure but cannot guarantee anonymity, eliminate all ads or prove there is no background traffic.
+## Source checks
 
-## Check the source
-
-Run from this repository with Python 3.10+ and Git. The first check downloads partial Chromium and V8 checkouts, Titanium, Vanadium and both lists under `~/.cache/privacy-browser`. Repeated checks reuse verified inputs and apply the patches in a temporary directory.
+Use Python 3.10+, Git, a JDK supporting Java 17, Node.js with the built-in test runner, Android SDK Platform 36 and Android SDK Build Tools. Set `ANDROID_HOME` to the SDK. A standalone Eclipse compiler can be selected with `ECJ_JAR`. The first source check downloads partial Chromium and V8 trees, Titanium, Vanadium and pinned filter lists under `~/.cache/privacy-browser`. It applies patches in a disposable directory.
 
 ```sh
-python3 -m unittest discover -s tests -v
-python3 -m tools.browser check
+python3 -m venv "$HOME/.cache/privacy-browser/venv"
+py="$HOME/.cache/privacy-browser/venv/bin/python"
+"$py" -m pip install -r tools/check-requirements.txt
+"$py" -m unittest discover -s tests -v
+tests/run-java.sh
+node --test tests/page.test.cjs
+"$py" -m tools.check_android
+"$py" -m tools.browser check --java --resources
 ```
 
-For optional Java syntax checks, install `tools/check-requirements.txt` in a virtual environment and run `python -m tools.browser check --java`. This parses source without resolving Android classes or compiling C++.
+The lightweight `python3 -m tools.browser check` works without the SDK. The additional flags parse changed Java and compile selected Android resources. These checks do not link the browser or run Android.
 
-## Build the isolated ARM64 APK
+## ARM64 build and distribution
 
-Use an x86-64 Ubuntu Chromium builder with sudo available for Chromium’s dependency installer and ample free SSD space. The destination must be new, outside this repository, with an existing parent.
+Use an x86-64 Ubuntu Chromium builder with ample SSD space and permission to install dependencies. The destination must be new and outside this repository.
 
 ```sh
+python3 tools/check_build_host.py "$HOME"
 python3 -m tools.browser build "$HOME/inzy-build" --jobs 4
 ```
 
-Expected output is `$HOME/inzy-build/src/out/Inzy/apks/ChromePublic.apk` with package `com.inzyhere.privacybrowser.testbuild`. See [builder and device checks](docs/arm64-test-build.md) before use.
+The test target is `$HOME/inzy-build/src/out/Inzy/apks/ChromePublic.apk` with package `com.inzyhere.privacybrowser.testbuild`. See [build and device tests](docs/arm64-test-build.md) and [release controls](docs/releases.md). Public GitHub-hosted Linux runners handle source checks. Full compilation requires a dedicated Chromium builder. No paid compute is provisioned.
 
 ## Source and notices
 
-[Chromium](https://chromium.googlesource.com/chromium/src/), [Vanadium](https://github.com/GrapheneOS/Vanadium) and [Titanium](https://github.com/jqssun/android-titanium-browser) are independent upstream projects. The phone adaptations in `patches/01-phone.patch` derive in part from Titanium’s patch script. Titanium and Vanadium patches are GPL-2.0 with the upstream notices and exceptions in [licenses](licenses/). Chromium and its third-party dependencies retain their respective licenses. Filter sources are [EasyList and EasyPrivacy](https://easylist.to/) from the [published list snapshot](https://github.com/easylist/easylist/tree/74ef03e915f73457e99ffb70027d1fb769358956). Review [filter licensing](https://easylist.to/pages/licence.html), all upstream notices, codec rights and corresponding-source obligations before distribution.
+[Chromium](https://chromium.googlesource.com/chromium/src/), [Vanadium](https://github.com/GrapheneOS/Vanadium) and [Titanium](https://github.com/jqssun/android-titanium-browser) are independent upstream projects. The phone adaptations in `patches/01-phone.patch` derive in part from Titanium’s patch script. See [license status](LICENSE), [upstream notices](licenses/), [contributing](CONTRIBUTING.md) and [security reporting](SECURITY.md). EasyList and EasyPrivacy use a [pinned snapshot](https://github.com/easylist/easylist/tree/74ef03e915f73457e99ffb70027d1fb769358956). Review [filter licensing](https://easylist.to/pages/licence.html), codec rights and corresponding-source obligations before distribution.

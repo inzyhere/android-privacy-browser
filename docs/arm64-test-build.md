@@ -2,7 +2,7 @@
 
 ## GitHub Actions
 
-Lightweight checks run on standard public GitHub runners. Private repositories skip this workflow to avoid spending minutes. APK compilation only runs via **Inzy ARM64 test APK** on a protected default branch, after enabling its build input. A successful job uploads a test artifact for seven days with the SHA-256 in the job summary.
+Lightweight checks run on standard public GitHub runners. Private repositories skip this workflow to avoid spending minutes. APK compilation only runs via **Inzy ARM64 build** on a protected default branch, after enabling its build input. A successful job uploads a test artifact for seven days with the SHA-256 in the job summary.
 
 Use an isolated ephemeral x64 Linux runner restricted to this trusted workflow. Do not attach a persistent runner with private network access or credentials to public pull requests. Configure the `trusted-android-build` environment with approved reviewers and deployment limited to the protected default branch. Set `INZY_BUILD_RUNNER` to the unique runner label at repository level. Leave it unset until capacity is available. No release credentials belong on that machine.
 
@@ -45,3 +45,14 @@ python3 -m http.server 37941 --bind 127.0.0.1 --directory tests/device
 ```
 
 On the phone visit `http://127.0.0.1:37941/`. The control must load. The two other image URLs match the pinned rules `/ad728.png$image` and `/2x2.gif?$image`. With blocking on, neither probe should reach the server. Select **Allow ads and trackers here**. All three images should now load. Select **Block ads and trackers here** to restore protection. Check the server log on each reload to distinguish blocking from a broken image or connection. Stop the server and run `adb reverse --remove tcp:37941` when finished.
+
+## Settings and inspection checks
+
+With the local fixture server above running, open `http://127.0.0.1:37941/tools.html` in a regular test tab.
+
+1. Check the single address field and three-dot menu. Confirm site controls, Zoom, find, desktop mode, bookmarks, recent tabs, sharing and the local help dialog. Disable the Zoom entry from Accessibility and confirm the choice persists. Open Settings and search for Privacy protections, Safety check and Developer options.
+2. On a fresh profile verify Inspect, Console and View page source are absent. Enable Settings → Developer options → On-device DevTools. Inspect the fixture button, then open Console and tap the button to see the click count. Verify source view only on eligible pages. Change pages and tabs while the menu is open and confirm stale actions are ignored. Repeat on a private tab, a native page and a device with a policy disabling DevTools. No inspection action should open there. Close existing tools, turn the switch off and restart.
+3. On the fixture confirm at most four processors and 4 GB memory where reported. The unmasked WebGL extension should be hidden when WebGL is available. Test interactive graphics, a worker-heavy site and a site using hardware-based quality selection for regressions.
+4. In Settings → Autofill and passwords check the local manager with synthetic data, the exact Google web destination and Android provider selection. Test a device without Google services and a second device with them. Cancel the provider chooser and confirm the existing selection remains. Check that opening Settings alone makes no password-manager web request. Check the optional Gemini link is absent by default, opens only on request and never includes page data.
+5. Test protection presets and site exceptions on two HTTPS origins. Save and remove a harmless site script. Verify local safety information changes after changing HTTPS mode and scripts. Export a sample encrypted backup and confirm incorrect passphrases fail. Restore to a clean profile and verify the exclusions described in the privacy notice.
+6. Use your own HTTPS test videos. Check direct downloads, a clear VOD playlist with two quality choices, rejected encrypted and live manifests, revoked folder access, cancellation, low disk space, offline playback, subtitles, PiP and explicit background audio. Verify private downloads always ask where to save, leave no playlist links and display a warning about persistent files.
