@@ -321,6 +321,11 @@ def validate(src):
          "OMNIBOX_SITE_SEARCH, FeatureState.ENABLED_IN_PROD"),
         (android_java + "ChromeTabbedActivity.java",
          "if (currentTab != null && currentTab.isOffTheRecord()) terminateIncognitoSession();"),
+        (android_java + "ChromeTabbedActivity.java", "createQuickDeleteController().clearLast15Minutes();"),
+        (android_java + "tabbed_mode/TabbedAppMenuPropertiesDelegate.java",
+         "if (InzySettings.quickClearEnabled(mContext))"),
+        ("chrome/browser/quick_delete/android/java/src/org/chromium/chrome/browser/quick_delete/"
+         "QuickDeleteController.java", "onBrowsingDataDeletionFinished(TimePeriod.LAST_15_MINUTES, false)"),
         (android_java + "settings/MainSettings.java", "InzySettings.safety("),
         (android_java + "autofill/settings/AutofillAndPasswordsFragment.java", "InzySettings.passwords("),
         (android_java + "tracing/settings/DeveloperSettings.java", 'profile.getBoolean("inspect", false)'),

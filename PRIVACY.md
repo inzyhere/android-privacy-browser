@@ -4,7 +4,7 @@ This notice describes the source configuration. A network audit of a complete An
 
 ## On the device
 
-Chromium stores normal browsing history, site data, permissions, bookmarks, downloads, tabs and local passwords in its profile. New-tab shortcuts use local history. Use **Delete browsing data** to review and clear Chromium data. Private browsing uses an off-the-record profile. Closing private tabs cannot erase files you saved, activity a website observed or records kept by a network provider.
+Chromium stores normal browsing history, site data, permissions, bookmarks, downloads, tabs and local passwords in its profile. New-tab shortcuts use local history. Use **Delete browsing data** to review and clear Chromium data. The optional regular-tab shortcut deletes the last 15 minutes without another prompt where policy and window state allow. Recent site data deletion may sign you out. Private browsing uses an off-the-record profile. Closing private tabs cannot erase files you saved, activity a website observed or records kept by a network provider.
 
 Inzy keeps protection choices, optional site scripts, playlist titles and links, document references, media positions and optional shortcut preferences in app storage. Delete playlist entries from Playlists and revoke scripts under **Site script permissions**. These items are separate from Chromium’s browsing-data dialog. Clearing app storage removes local settings and can destroy local passwords. Delete exports and downloaded documents separately through the document provider.
 

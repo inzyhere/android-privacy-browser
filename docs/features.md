@@ -21,7 +21,7 @@ The tracking cleaner preserves raw query values and skips recognized signed or a
 3. Live, encrypted, DRM-protected, separate audio renditions, byte-range playlists, redirects and credential-dependent downloads are unsupported. The downloader does not use browser cookies. Some pages expose only blob URLs. Download only material you are authorized to save.
 4. Pick a document or set a regular browsing download folder. Files can outlive private tabs. **Playlists** stores page links or user-selected file references. The offline player uses Media3, supports available embedded subtitles, speed controls, picture-in-picture on supported devices, resume and explicit background audio. File access depends on the Android document provider.
 5. Reader view extracts plain text locally from eligible pages. Site scripts require an explicit choice on each HTTPS origin and do not run in private tabs. Scripts can access displayed content. Clear the script field or use **Site script permissions** to revoke a saved origin.
-6. **Close all private tabs in this window** ends the private session in that window in one tap. Use **Delete browsing data** to choose what to erase in regular browsing.
+6. **Close all private tabs in this window** ends the private session in that window in one tap. For regular tabs, enable **Settings → Privacy protections → One-tap clearing** to add **Delete last 15 minutes now**. It deletes recent browsing history, site data and cache and closes eligible tabs immediately. Multiple windows or managed history restrictions bring up the normal review dialog. The separate **Delete browsing data** command still lets you review the time range. The shortcut defaults off and stays out of backups.
 
 ## Search engines
 

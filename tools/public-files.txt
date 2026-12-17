@@ -60,6 +60,7 @@ patches/07-hardware-privacy.patch
 patches/08-media-lifecycle.patch
 patches/09-quiet-home.patch
 patches/10-end-private-session.patch
+patches/11-quick-clear.patch
 tests/device/2x2.gif
 tests/device/ad728.png
 tests/device/control.png
