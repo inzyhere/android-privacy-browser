@@ -27,6 +27,27 @@ The tracking cleaner preserves raw query values and skips recognized signed or a
 
 Google is the initial fallback. Use Settings → Search engine to switch providers or manage supported search shortcuts. Chromium’s regional selection and administrator policies still apply.
 
+## Import browser data
+
+Choose **Settings → Import browser data**, pick a category and open a file you exported yourself. Extract any ZIP on your device first. The Android picker grants access to a single document. Review the counts before tapping **Import**. A summary reports entries accepted by Chromium and entries skipped. Storage writes can finish asynchronously. If import is interrupted, some accepted entries can remain.
+
+| Category | Supported input | Destination and limits |
+|---|---|---|
+| Website accounts and passwords | Chrome or Google Password Manager, Edge, Brave and Firefox password CSV with URL, username and password columns | Inzy’s local password manager. Confirm your Android screen lock. Existing login conflicts and repeated origin/username pairs are skipped. Up to 5,000 unique logins. |
+| Addresses and contacts | CSV with a name, street, city, region, postal code, country, email and phone as available. JSON arrays or supported Autofill Profile and addresses lists also work. | Local Autofill profiles. Provide a street, phone or email. Use a two-letter country code such as IN. Missing countries use the device region. Up to 2,000 entries. |
+| Browsing and search history | Google Takeout Chrome BrowserHistory.json, Google Search MyActivity.json with titleUrl and time, or URL/title/time CSV | The latest eligible visit per URL in the file, within 90 days. Up to 25,000 unique links. Repeating an import can add visits. Search result URLs appear in history without running searches or sending terms to the search provider. |
+| Bookmarks | Netscape bookmarks HTML exported by Chrome, Firefox, Brave or Edge, or URL/title CSV | Up to 10,000 web links in Mobile bookmarks. Folders, favicons, non-web schemes and bookmarklets are skipped. |
+
+Use UTF-8 files up to 32 MiB. CSV accepts commas, semicolons or tabs. Split large exports into smaller files with the same headers. Timestamps can use ISO 8601, Unix seconds, milliseconds, microseconds or Chromium microseconds since 1601. Tracking parameters and fragments are removed from imported history and bookmark links. Recognized authentication and session URLs are skipped. Never share an export in a bug report.
+
+**Getting the files.** In Chrome or Google Password Manager use the password export action in password manager settings. For bookmarks, desktop browsers usually offer an HTML export in their bookmark manager. Google Takeout can supply browsing or search history when it exists in the account. Availability varies by browser, profile, platform and policy. Address CSV can also be prepared locally with the first row `full_name,street_address,city,state,postal_code,country_code,phone,email`.
+
+**Accounts.** Imported logins pair website usernames with passwords. Android isolates other apps’ profiles. Google sign-in, Chrome sync, active sessions, cookies, passkeys, payment methods and verification codes are excluded. The optional Google account action opens the Google website in Inzy for a new sign-in. Delete plaintext exports after verifying the result, including copies in cloud storage or trash where applicable.
+
+## Default browser
+
+Select **Settings → Make Inzy default browser**. On Android 10 or later, Inzy requests the browser role. Older versions or devices without the chooser use Android’s default apps settings. The system requires your selection. Returning to Inzy refreshes the displayed status. A managed device may restrict changing default apps. Changing the default browser leaves the selected search provider unchanged.
+
 ## Passwords and optional services
 
 Android Autofill is enabled in the upstream configuration. Under **Autofill and passwords**, use **Passwords and autofill providers** for Android’s selector or **Autofill with Google** for the Google provider request. Some systems offer only general security settings. Provider availability and filling web fields depend on Android, the installed service and its browser support. Selecting a service can affect other apps.

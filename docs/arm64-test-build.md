@@ -85,3 +85,13 @@ Use a disposable profile and authorized test accounts only. Record the exact com
 - **Memory** — Record `adb shell dumpsys meminfo com.inzyhere.privacybrowser.testbuild` at cold start, after opening eight fixed pages, during two downloads, after playback and after closing the tabs. Include isolated renderer processes separately when reporting overall memory. Repeat three times on the same device for Standard and Strict. Investigate retained growth, renderer crashes and low-memory kills before shipping.
 - **Accessibility** — Enable TalkBack, large display and maximum text size. Check focus order, spoken labels and ability to leave every menu, dialog, player and picker. Check portrait and landscape, both themes, keyboard navigation, 48 dp touch targets, 4.5:1 normal text contrast and clear progress/cancellation announcements.
 - **Compatibility** — With extensions disabled, exercise articles, forms, authentication redirects, embedded video, shopping carts and graphics in Standard and Strict. Record missed ads and false positives separately. Verify the per-site exception restores the affected site only. Repeat the extension permission checks above. Keep the classifier opt-in until a representative real-site test passes.
+
+## Migration and browser role tests
+
+Use synthetic accounts and a disposable regular profile. Never use a real password export in test reports.
+
+1. Go to Settings → Import browser data. Cancel the document picker, cancel the preview and cancel the device unlock in separate trials. Verify each leaves saved logins unchanged. Rotate the device and reopen Settings to check that pending data is discarded.
+2. Import a test password CSV with one new username, one existing username with a different password and an invalid URL. Verify the old password still works, only the new eligible account was added and no imported secret appears in notifications, logs or the playlist backup. Repeat with password saving disabled.
+3. Import an address with a leading-zero postal code and an HTML bookmark file with a normal URL and a bookmarklet. Verify the local Autofill entry and the single web bookmark. Test disabled Autofill and bookmark editing policy.
+4. Import dated Takeout fixtures with an ordinary page, a search result, a repeated URL, an old visit and a token link. Check the history dates, exclusions and absence of navigation requests. Try a private profile and a managed profile that disables history saving.
+5. From Settings choose Make Inzy default browser. Cancel once, then select Inzy. Test an ordinary HTTPS link from another app. Change the default in system settings and return to verify the row refreshes. Test both the role chooser and default-apps fallback. Restore the device’s previous setting after verification.

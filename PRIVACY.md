@@ -8,6 +8,12 @@ Chromium stores normal browsing history, site data, permissions, bookmarks, down
 
 Inzy keeps protection choices, optional site scripts, playlist titles and links, document references, media positions and optional shortcut preferences in app storage. Delete playlist entries from Playlists and revoke scripts under **Site script permissions**. These items are separate from Chromium’s browsing-data dialog. Clearing app storage removes local settings and can destroy local passwords. Delete exports and downloaded documents separately through the document provider.
 
+## Importing from another browser
+
+Inzy reads a document you select through Android. Parsing happens on-device and the review shows counts only. Inzy does not upload the file, log its contents, or retain a file-access grant for import. The document provider may download a cloud file in response to your choice. A password CSV contains readable secrets even after the import. Delete it securely after verifying your logins.
+
+Import writes to Chromium’s regular local profile. Device authentication is required before importing saved logins. Inzy does not read another app’s private storage or transfer its session cookies, passkeys or sign-in state. Selecting Google web sign-in contacts Google. History links may contain personal search terms and appear in normal browsing history and local suggestions. Remove them through **Delete browsing data**. Delete imported addresses, bookmarks or passwords in their own managers. Inzy’s encrypted playlist backup does not include these imported stores.
+
 ## Connections
 
 - Google is the initial search provider. Submitted searches go to your selected provider. Change it under Settings → Search engine. Browser search suggestions remain off by default.

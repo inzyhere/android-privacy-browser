@@ -1,0 +1,156 @@
+diff --git a/chrome/browser/password_manager/android/java/src/org/chromium/chrome/browser/password_manager/PasswordStoreBridge.java b/chrome/browser/password_manager/android/java/src/org/chromium/chrome/browser/password_manager/PasswordStoreBridge.java
+--- a/chrome/browser/password_manager/android/java/src/org/chromium/chrome/browser/password_manager/PasswordStoreBridge.java
++++ b/chrome/browser/password_manager/android/java/src/org/chromium/chrome/browser/password_manager/PasswordStoreBridge.java
+@@ -185,11 +185,27 @@
+         mObserverList.removeObserver(obs);
+     }
+ 
++    /** Only accepts credentials from the user-confirmed local import flow. */
++    public boolean importIntoLocalProfile(PasswordStoreCredential credential) {
++        return mNativePasswordStoreBridge != 0 && PasswordStoreBridgeJni.get()
++                .importIntoLocalProfile(mNativePasswordStoreBridge, credential);
++    }
++
++    public boolean localImportReady() {
++        return mNativePasswordStoreBridge != 0 && PasswordStoreBridgeJni.get()
++                .localImportReady(mNativePasswordStoreBridge);
++    }
++
+     /** C++ method signatures. */
+     @NativeMethods
+     public interface Natives {
+         long init(PasswordStoreBridge passwordStoreBridge, @JniType("Profile*") Profile profile);
+ 
++        boolean importIntoLocalProfile(
++                long nativePasswordStoreBridge, PasswordStoreCredential credential);
++
++        boolean localImportReady(long nativePasswordStoreBridge);
++
+         void insertPasswordCredentialInProfileStoreForTesting(
+                 long nativePasswordStoreBridge, PasswordStoreCredential credential);
+ 
+diff --git a/chrome/browser/password_manager/android/password_store_bridge.h b/chrome/browser/password_manager/android/password_store_bridge.h
+--- a/chrome/browser/password_manager/android/password_store_bridge.h
++++ b/chrome/browser/password_manager/android/password_store_bridge.h
+@@ -41,6 +41,11 @@
+       const base::android::JavaRef<jobject>& credential);
+ 
+   void BlocklistForTesting(const std::string& url);
++
++  bool LocalImportReady(JNIEnv* env) const;
++  bool ImportIntoLocalProfile(
++      JNIEnv* env,
++      const base::android::JavaRef<jobject>& credential);
+ 
+   // Called by Java to edit a credential.
+   bool EditPassword(JNIEnv* env,
+diff --git a/chrome/browser/password_manager/android/password_store_bridge.cc b/chrome/browser/password_manager/android/password_store_bridge.cc
+--- a/chrome/browser/password_manager/android/password_store_bridge.cc
++++ b/chrome/browser/password_manager/android/password_store_bridge.cc
+@@ -105,6 +105,34 @@
+   profile_store_->AddLogin(password_manager::FromPasswordForm(Blocklist(url)));
+ }
+ 
++bool PasswordStoreBridge::LocalImportReady(JNIEnv* env) const {
++  return profile_store_ && !profile_->IsOffTheRecord() &&
++         !saved_passwords_presenter_.IsWaitingForPasswordStore();
++}
++
++bool PasswordStoreBridge::ImportIntoLocalProfile(
++    JNIEnv* env,
++    const base::android::JavaRef<jobject>& credential) {
++  if (!LocalImportReady(env)) {
++    return false;
++  }
++  PasswordForm form = ConvertJavaObjectToPasswordForm(env, credential);
++  if (!form.url.is_valid() || !form.url.SchemeIsHTTPOrHTTPS() ||
++      form.url.has_username() || form.url.has_password()) {
++    return false;
++  }
++  // Keep explicit "never save" decisions. AddCredential rejects conflicting
++  // usernames on the same sign-on realm, including existing local credentials.
++  for (const auto& blocked : saved_passwords_presenter_.GetBlockedSites()) {
++    if (blocked.GetFirstSignonRealm() == form.signon_realm) {
++      return false;
++    }
++  }
++  form.in_store = Store::kProfileStore;
++  return saved_passwords_presenter_.AddCredential(
++      password_manager::CredentialUIEntry(form), PasswordForm::Type::kImported);
++}
++
+ bool PasswordStoreBridge::EditPassword(
+     JNIEnv* env,
+     const base::android::JavaRef<jobject>& credential,
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/history/BrowsingHistoryBridge.java b/chrome/android/java/src/org/chromium/chrome/browser/history/BrowsingHistoryBridge.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/history/BrowsingHistoryBridge.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/history/BrowsingHistoryBridge.java
+@@ -233,8 +233,21 @@
+                 .addPageToHistoryForTesting(profile, url, title, visitTimeMs); // IN-TEST
+     }
+ 
++    /** Import previously visited pages without opening them or creating fake searches. */
++    public static int importVisits(Profile profile, List<String> urls, List<String> titles,
++            long[] times) {
++        if (profile.isOffTheRecord()) return 0;
++        return BrowsingHistoryBridgeJni.get().importVisits(profile, urls, titles, times);
++    }
++
+     @NativeMethods
+     interface Natives {
++        int importVisits(
++                @JniType("Profile*") Profile profile,
++                @JniType("std::vector<std::string>") List<String> urls,
++                @JniType("std::vector<std::string>") List<String> titles,
++                @JniType("std::vector<int64_t>") long[] times);
++
+         long init(BrowsingHistoryBridge self, @JniType("Profile*") Profile profile);
+ 
+         void destroy(long nativeBrowsingHistoryBridge);
+diff --git a/chrome/browser/android/history/browsing_history_bridge.cc b/chrome/browser/android/history/browsing_history_bridge.cc
+--- a/chrome/browser/android/history/browsing_history_bridge.cc
++++ b/chrome/browser/android/history/browsing_history_bridge.cc
+@@ -399,4 +399,43 @@
+   history_service->AddPage(std::move(args));
+ }
+ 
++static int32_t JNI_BrowsingHistoryBridge_ImportVisits(
++    JNIEnv* env,
++    Profile* profile,
++    const std::vector<std::string>& urls,
++    const std::vector<std::string>& titles,
++    const std::vector<int64_t>& times) {
++  if (!profile || profile->IsOffTheRecord() || urls.size() > 256 ||
++      urls.size() != titles.size() || urls.size() != times.size()) {
++    return 0;
++  }
++  // Respect the managed SavingBrowserHistoryDisabled preference.
++  auto* service = HistoryServiceFactory::GetForProfile(
++      profile, ServiceAccessType::IMPLICIT_ACCESS);
++  if (!service) {
++    return 0;
++  }
++  history::URLRows rows;
++  const auto now = base::Time::Now();
++  for (size_t i = 0; i < urls.size(); ++i) {
++    GURL url(urls[i]);
++    const auto time = TimeFromJavaMs(times[i]);
++    if (!url.is_valid() || !url.SchemeIsHTTPOrHTTPS() || url.has_username() ||
++        url.has_password() || time > now || time < now - base::Days(90)) {
++      continue;
++    }
++    history::URLRow row(url);
++    row.set_title(base::UTF8ToUTF16(titles[i]));
++    row.set_last_visit(time);
++    row.set_visit_count(1);
++    row.set_typed_count(0);
++    row.set_hidden(false);
++    rows.push_back(std::move(row));
++  }
++  if (!rows.empty()) {
++    service->AddPagesWithDetails(rows, history::SOURCE_OS_MIGRATION_IMPORTED);
++  }
++  return static_cast<int32_t>(rows.size());
++}
++
+ DEFINE_JNI(BrowsingHistoryBridge)

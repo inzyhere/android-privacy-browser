@@ -1,0 +1,90 @@
+diff --git a/chrome/android/chrome_java_sources.gni b/chrome/android/chrome_java_sources.gni
+--- a/chrome/android/chrome_java_sources.gni
++++ b/chrome/android/chrome_java_sources.gni
+@@ -8,6 +8,9 @@
+   "java/src/org/chromium/chrome/browser/inzy/AudioService.java",
+   "java/src/org/chromium/chrome/browser/inzy/Backup.java",
+   "java/src/org/chromium/chrome/browser/inzy/Hls.java",
++  "java/src/org/chromium/chrome/browser/inzy/ImportData.java",
++  "java/src/org/chromium/chrome/browser/inzy/ImportFlow.java",
++  "java/src/org/chromium/chrome/browser/inzy/ImportTarget.java",
+   "java/src/org/chromium/chrome/browser/inzy/InzyController.java",
+   "java/src/org/chromium/chrome/browser/inzy/InzySettings.java",
+   "java/src/org/chromium/chrome/browser/inzy/MediaFetch.java",
+diff --git a/chrome/android/java/res/xml/main_preferences.xml b/chrome/android/java/res/xml/main_preferences.xml
+--- a/chrome/android/java/res/xml/main_preferences.xml
++++ b/chrome/android/java/res/xml/main_preferences.xml
+@@ -66,6 +66,11 @@
+         android:order="9"
+         android:summary="Review device and browser protections"
+         android:title="@string/prefs_safety_check" />
++    <org.chromium.components.browser_ui.settings.ChromeBasePreference
++        android:key="inzy_import"
++        android:order="12"
++        android:title="Import browser data"
++        android:summary="Accounts, passwords, addresses, history and bookmarks" />
+     <org.chromium.components.browser_ui.settings.ChromeBasePreference
+         android:key="inzy_protection"
+         android:order="12"
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSettings.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSettings.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSettings.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSettings.java
+@@ -20,6 +20,8 @@
+ import android.provider.Settings;
+ import android.view.View;
+ 
++import androidx.activity.result.ActivityResultLauncher;
++import androidx.activity.result.contract.ActivityResultContracts;
+ import androidx.lifecycle.Lifecycle;
+ import androidx.preference.Preference;
+ import androidx.preference.PreferenceCategory;
+@@ -47,6 +49,8 @@
+ import org.chromium.chrome.browser.flags.ChromeFeatureList;
+ import org.chromium.chrome.browser.glic.GlicEnabling;
+ import org.chromium.chrome.browser.homepage.HomepageManager;
++import org.chromium.chrome.browser.inzy.ImportFlow;
++import org.chromium.chrome.browser.inzy.ImportTarget;
+ import org.chromium.chrome.browser.inzy.InzySettings;
+ import org.chromium.chrome.browser.multiwindow.MultiWindowUtils;
+ import org.chromium.chrome.browser.password_manager.PasswordExportLauncher;
+@@ -166,6 +170,13 @@
+     private @Nullable MultiColumnSettings mMultiColumnSettings;
+     private @Nullable SelectionDecoration mSelectionDecoration;
+     private Supplier<@Nullable WindowAndroid> mWindowAndroidSupplier;
++    private @Nullable ImportFlow mImportFlow;
++    private final ActivityResultLauncher<Intent> mImportLauncher =
++            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
++                ImportFlow flow = mImportFlow;
++                if (flow != null) flow.result(result.getResultCode(), result.getData());
++            });
++
+     private ActivityResultTracker mActivityResultTracker;
+     private Supplier<@Nullable BottomSheetController> mBottomSheetControllerSupplier;
+     private Supplier<@Nullable SnackbarManager> mSnackbarManagerSupplier;
+@@ -271,6 +282,10 @@
+ 
+     @Override
+     public void onDestroy() {
++        if (mImportFlow != null) {
++            mImportFlow.destroy();
++            mImportFlow = null;
++        }
+         super.onDestroy();
+         setMultiColumnSettings(null, null);
+         mCallbackController.destroy();
+@@ -464,6 +479,15 @@
+ 
+         cachePreferences();
+         updateAutofillPreferences();
++        findPreference("inzy_import").setOnPreferenceClickListener(p -> {
++            if (getProfile().isOffTheRecord()) return true;
++            if (mImportFlow == null) {
++                mImportFlow = new ImportFlow(requireActivity(), new ImportTarget(getProfile()),
++                        intent -> mImportLauncher.launch(intent));
++            }
++            mImportFlow.show();
++            return true;
++        });
+         for (String key : new String[] {"inzy_safety", "inzy_protection", "inzy_gemini"}) {
+             findPreference(key).setOnPreferenceClickListener(
+                     p -> openInzyPreference(requireActivity(), getProfile(), key));

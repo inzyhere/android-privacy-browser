@@ -24,10 +24,23 @@ def check(src):
         extract(webgl, "bool WebGLDebugRendererInfo::Supported("),
     ]
     fixture = Path(__file__).with_name("native_fixture.cc").read_text()
+    run_fixture(fixture, bodies)
+    passwords = (src / "chrome/browser/password_manager/android/password_store_bridge.cc").read_text()
+    history = (src / "chrome/browser/android/history/browsing_history_bridge.cc").read_text()
+    imports = Path(__file__).resolve().parents[1] / "tests/native_import.cc"
+    run_fixture(imports.read_text(), [
+        extract(passwords, "bool PasswordStoreBridge::LocalImportReady("),
+        extract(passwords, "bool PasswordStoreBridge::ImportIntoLocalProfile("),
+        extract(history, "static int32_t JNI_BrowsingHistoryBridge_ImportVisits("),
+    ])
+    print("Native import fixture passed: private mode, policy, history timestamps and login conflicts")
+    print("Native fixture passed: regional fallback, processor count and WebGL renderer privacy")
+
+
+def run_fixture(fixture, bodies):
     with TemporaryDirectory() as tmp:
         binary = Path(tmp) / "check"
         subprocess.run(["g++", "-std=c++20", "-Wall", "-Werror", "-x", "c++", "-", "-o", binary],
                        input=fixture.replace("// INSERT FUNCTIONS", "\n".join(bodies)),
                        text=True, check=True)
         subprocess.run([binary], check=True, timeout=10)
-    print("Native fixture passed: regional fallback, processor count and WebGL renderer privacy")

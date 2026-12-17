@@ -181,6 +181,7 @@ def install_features(src, rules):
     folder.mkdir(parents=True, exist_ok=True)
     for source in (ROOT / "android/inzy").glob("*.java"):
         shutil.copyfile(source, folder / source.name)
+    shutil.copyfile(ROOT / "android/chromium/ImportTarget.java", folder / "ImportTarget.java")
     (folder / "PageTools.java").write_text(page_tools.render(rules))
     gni = (src / "chrome/android/chrome_java_sources.gni").read_text()
     expected = set(re.findall(r'/browser/inzy/([a-zA-Z]+[.]java)"', gni))
@@ -252,7 +253,7 @@ def configure(src, ti, rules, package=TEST_PACKAGE, abi=DEFAULT_ABI):
 
 SETTINGS = {
     "chrome/android/java/res/xml/main_preferences.xml": {
-        "search_engine", "address_bar", "privacy", "inzy_safety", "default_browser",
+        "search_engine", "address_bar", "privacy", "inzy_safety", "default_browser", "inzy_import",
         "autofill_and_passwords", "inzy_protection", "tabs", "homepage", "notifications",
         "appearance", "inzy_gemini", "accessibility", "content_settings", "languages",
         "downloads", "developer", "about_chrome",
@@ -328,6 +329,12 @@ def validate(src):
         ("chrome/browser/quick_delete/android/java/src/org/chromium/chrome/browser/quick_delete/"
          "QuickDeleteController.java", "onBrowsingDataDeletionFinished(TimePeriod.LAST_15_MINUTES, false)"),
         (android_java + "settings/MainSettings.java", "InzySettings.safety("),
+        (android_java + "settings/MainSettings.java", "new ImportTarget(getProfile())"),
+        (android_java + "settings/MainSettings.java", "InzySettings.requestDefaultBrowser(activity)"),
+        ("chrome/browser/password_manager/android/password_store_bridge.cc",
+         "password_manager::CredentialUIEntry(form), PasswordForm::Type::kImported"),
+        ("chrome/browser/android/history/browsing_history_bridge.cc",
+         "service->AddPagesWithDetails(rows, history::SOURCE_OS_MIGRATION_IMPORTED)"),
         (android_java + "autofill/settings/AutofillAndPasswordsFragment.java", "InzySettings.passwords("),
         (android_java + "tracing/settings/DeveloperSettings.java", 'profile.getBoolean("inspect", false)'),
         (android_java + "tabbed_mode/TabbedAppMenuPropertiesDelegate.java",
