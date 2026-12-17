@@ -57,7 +57,7 @@ jobs:
           fi
           "$sdk/aapt2" dump badging candidate/Inzy-arm64.apk > badging
           grep -Fq "package: name='com.inzyhere.privacybrowser'" badging
-          grep -Fq "native-code: 'arm64-v8a'" badging
+          grep -Fxq "native-code: 'arm64-v8a'" badging
           echo "BUILD_TOOLS=$sdk" >> "$GITHUB_ENV"
       - name: Sign APK and verify the expected public certificate
         env:

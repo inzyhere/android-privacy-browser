@@ -10,6 +10,7 @@ import textwrap
 from zipfile import ZipFile
 
 from tools.prepare_upstream import ROOT
+from tools.release import verify_files
 from tools.unsigned_apk import unsigned
 
 
@@ -33,7 +34,7 @@ def main():
         (root / "candidate").mkdir()
         (root / "AndroidManifest.xml").write_text(
             '<manifest xmlns:android="http://schemas.android.com/apk/res/android" '
-            'package="org.example.inzyfixture" android:versionCode="1" android:versionName="1">'
+            'package="com.inzyhere.privacybrowser" android:versionCode="1" android:versionName="1">'
             '<uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36"/>'
             '<application android:label="Signing test only"/></manifest>')
         run(sdk / "aapt2", "link", "-I", home / "platforms/android-36/android.jar",
@@ -55,6 +56,14 @@ def main():
             "-storepass:env", "KEYSTORE_PASS")).hexdigest()
         run("bash", "-c", script)
         run("sha256sum", "-c", "SHA256SUMS")
+        digest = (root / "SHA256SUMS").read_text().split()[0]
+        verify_files(root, sdk, digest, env["CERT"])
+        for invalid_hash, invalid_cert in [(digest, "0" * 64), ("0" * 64, env["CERT"])]:
+            try:
+                verify_files(root, sdk, invalid_hash, invalid_cert)
+            except ValueError:
+                continue
+            raise ValueError("Invalid release passed publication checks")
         (root / "SHA256SUMS").unlink()
         env["CERT"] = "0" * 64
         if subprocess.run(["bash", "-c", script], env=env, cwd=tmp).returncode == 0:

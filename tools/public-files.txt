@@ -2,6 +2,7 @@
 .gitattributes
 .github/workflows/arm64-apk.yml
 .github/workflows/pages.yml
+.github/workflows/publish.yml
 .github/workflows/sign.yml
 .github/workflows/source-checks.yml
 .gitignore
@@ -118,6 +119,7 @@ tools/prepare_arm64_workspace.py
 tools/prepare_extension_policy.py
 tools/prepare_upstream.py
 tools/public-files.txt
+tools/release.py
 tools/search_policy.py
 tools/stage_arm64_inputs.py
 tools/unsigned_apk.py
