@@ -1,5 +1,7 @@
 # Extension policy checkpoint
 
+> Historical checkpoint. For the integrated browser, use the [current Buildkite command](arm64-test-build.md#buildkite) and [feature guide](features.md).
+
 `python3 -m tools.prepare_extension_policy /path/to/pinned-titanium/patch.sh`
 outputs a reviewed derivative of the upstream patch script. It does not execute
 it, modify the checkout, or build an APK. An upstream change fails closed until

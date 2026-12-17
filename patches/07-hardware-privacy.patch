@@ -1,0 +1,48 @@
+diff --git a/third_party/blink/common/device_memory/approximated_device_memory.cc b/third_party/blink/common/device_memory/approximated_device_memory.cc
+index 7fd53eb..bbc5a05 100644
+--- a/third_party/blink/common/device_memory/approximated_device_memory.cc
++++ b/third_party/blink/common/device_memory/approximated_device_memory.cc
+@@ -68,7 +68,7 @@ void ApproximatedDeviceMemory::CalculateAndSetApproximatedDeviceMemory() {
+     // content to 1GB and lower. So when increasing this lower limit you will
+     // likely see memory regressions.
+     kMinMemory = 1.0f;
+-    kMaxMemory = 8.0f;
++    kMaxMemory = 4.0f;
+ #endif
+ 
+   if (approximated_device_memory_gb_ < kMinMemory) {
+diff --git a/third_party/blink/renderer/core/frame/navigator_concurrent_hardware.cc b/third_party/blink/renderer/core/frame/navigator_concurrent_hardware.cc
+index f5c0db2..8444f5d 100644
+--- a/third_party/blink/renderer/core/frame/navigator_concurrent_hardware.cc
++++ b/third_party/blink/renderer/core/frame/navigator_concurrent_hardware.cc
+@@ -4,12 +4,15 @@
+ 
+ #include "third_party/blink/renderer/core/frame/navigator_concurrent_hardware.h"
+ 
++#include <algorithm>
++
+ #include "base/system/sys_info.h"
+ 
+ namespace blink {
+ 
+ unsigned NavigatorConcurrentHardware::hardwareConcurrency() const {
+-  return static_cast<unsigned>(base::SysInfo::NumberOfProcessors());
++  // Bound the processor count exposed to documents and workers.
++  return std::min(4u, static_cast<unsigned>(base::SysInfo::NumberOfProcessors()));
+ }
+ 
+ }  // namespace blink
+diff --git a/third_party/blink/renderer/modules/webgl/webgl_debug_renderer_info.cc b/third_party/blink/renderer/modules/webgl/webgl_debug_renderer_info.cc
+index 0871be8..f7cca5b 100644
+--- a/third_party/blink/renderer/modules/webgl/webgl_debug_renderer_info.cc
++++ b/third_party/blink/renderer/modules/webgl/webgl_debug_renderer_info.cc
+@@ -37,7 +37,8 @@ WebGLExtensionName WebGLDebugRendererInfo::GetName() const {
+ }
+ 
+ bool WebGLDebugRendererInfo::Supported(WebGLRenderingContextBase*) {
+-  return true;
++  // Keep WebGL available without exposing unmasked hardware identifiers.
++  return false;
+ }
+ 
+ const char* WebGLDebugRendererInfo::ExtensionName() {

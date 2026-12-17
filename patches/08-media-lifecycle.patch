@@ -1,0 +1,21 @@
+diff --git a/chrome/browser/android/tab_android.cc b/chrome/browser/android/tab_android.cc
+index 0e43654..6f892a8 100644
+--- a/chrome/browser/android/tab_android.cc
++++ b/chrome/browser/android/tab_android.cc
+@@ -164,7 +164,7 @@ class TabAndroid::InzyMediaObserver final : public content::WebContentsObserver
+                             const content::GlobalRequestID&,
+                             const GURL&,
+                             const blink::mojom::ResourceLoadInfo& info) override {
+-    if (frame != web_contents()->GetPrimaryMainFrame() ||
++    if (!frame || frame != web_contents()->GetPrimaryMainFrame() ||
+         !frame->GetLastCommittedURL().SchemeIs("https") ||
+         !info.final_url.SchemeIs("https") || info.final_url.spec().size() > 8192 ||
+         info.final_url.has_username() || info.final_url.has_password()) {
+@@ -726,6 +726,7 @@ TabAndroid::ReleaseWebContentsForTesting() {
+ std::unique_ptr<content::WebContents> TabAndroid::ReleaseWebContentsInternal(
+     bool keep_session_id,
+     bool clear_delegate) {
++  inzy_media_.reset();
+   WillRemoveWebContentsFromTab(web_contents(), clear_delegate);
+ 
+   ResetTabAlertController();

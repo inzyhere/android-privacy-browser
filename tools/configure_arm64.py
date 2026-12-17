@@ -8,10 +8,13 @@ from tools.prepare_upstream import ROOT, git, load_pin
 import json
 import subprocess
 
-TEST_PACKAGE = "com.inzyhere.privacybrowser.testbuild"
+RELEASE_PACKAGE = "com.inzyhere.privacybrowser"
+TEST_PACKAGE = RELEASE_PACKAGE + ".testbuild"
 
 
-def configure(source):
+def configure(source, package=TEST_PACKAGE):
+    if package not in (TEST_PACKAGE, RELEASE_PACKAGE):
+        raise ValueError("Unexpected package")
     lines = source.splitlines(keepends=True)
     settings = {}
     for i, line in enumerate(lines):
@@ -35,7 +38,7 @@ def configure(source):
 
     for key, value in {
         "target_cpu": '"arm64"',
-        "chrome_public_manifest_package": f'"{TEST_PACKAGE}"',
+        "chrome_public_manifest_package": f'"{package}"',
     }.items():
         lines[settings[key]] = f"{key} = {value}\n"
     return "".join(lines).rstrip("\n") + "\n"

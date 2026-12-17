@@ -1,0 +1,33 @@
+# Features and limits
+
+## Design references
+
+Quetta publicly describes [ad blocking](https://www.quetta.net/features/ad-blocker), [privacy protection](https://www.quetta.net/features/privacy-guard), [video downloads](https://www.quetta.net/features/video-downloader) and [playlists](https://www.quetta.net/features/playlist). These pages describe user-facing behavior. They do not establish how Quetta trains a model, intercepts requests or handles media internally. Inzy uses its own implementation and Chromium’s native Android screens. No Quetta code, branding or model is included.
+
+## Protecting a page
+
+Chromium converts pinned EasyList and EasyPrivacy rules into a native network filter. An uncompressed asset is indexed locally, asynchronously on first use. Use **Allow ads and trackers here** to change the current origin’s ads permission and reload. **Block ads and trackers here** restores blocking. This is a site exception, separate from the global page protections. Filter changes require a new build.
+
+**Settings → Privacy protections** applies on future loads. The same control in **Privacy and page tools** reloads the current page. Standard hides simple generic ad selectors and removes known tracking parameters from eligible top-level loads. Strict adds an experimental, local token classifier built from pinned selectors and ordinary vocabulary. Custom lets you choose each option, including limited consent overlay hiding. Hiding an overlay makes no consent choice. Turn off cosmetic filtering if a site stops responding. These filters omit many advanced rules and can miss ads or hide legitimate content.
+
+The tracking cleaner preserves raw query values and skips recognized signed or authentication links. It does not cover every navigation or signing scheme. HTTPS-only mode, third-party cookie restrictions, reduced language exposure, WebRTC restrictions and site isolation come from the upstream patch set. Inzy caps the reported processor count and memory estimate at four each and hides the WebGL debug renderer extension. These changes can affect performance decisions and may be distinguishable. They do not prevent every form of fingerprinting.
+
+**Safety check** reports screen lock, HTTPS mode, third-party cookie settings, link cleanup, saved script count and inspection status locally. It performs no password leak, malware or update scan.
+
+## Tools and downloads
+
+1. Open a permitted HTTPS video page and choose **Privacy and page tools → Page videos**. The browser inspects page elements and observed media URLs. Choose a source to request its size or available HLS variants. A displayed HLS size is an estimate. The download prompt allows renaming.
+2. Direct download support covers public HTTPS MP4, WebM and MKV URLs. M3U8 support covers selected unencrypted, complete VOD playlists with compatible muxed AVC/AAC segments. The transfer uses up to three parallel segments and Android media APIs to remux supported material. Direct transfers can retry an interrupted response with a matching validator.
+3. Live, encrypted, DRM-protected, separate audio renditions, byte-range playlists, redirects and credential-dependent downloads are unsupported. The downloader does not use browser cookies. Some pages expose only blob URLs. Download only material you are authorized to save.
+4. Pick a document or set a regular browsing download folder. Files can outlive private tabs. **Playlists** stores page links or user-selected file references. The offline player uses Media3, supports available embedded subtitles, speed controls, picture-in-picture on supported devices, resume and explicit background audio. File access depends on the Android document provider.
+5. Reader view extracts plain text locally from eligible pages. Site scripts require an explicit choice on each HTTPS origin and do not run in private tabs. Scripts can access displayed content. Clear the script field to remove one.
+
+## Passwords and optional services
+
+Android Autofill is enabled in the upstream configuration. Under **Autofill and passwords**, use **Passwords and autofill providers** for Android’s selector or **Autofill with Google** for the Google provider request. Some systems offer only general security settings. Provider availability and filling web fields depend on Android, the installed service and its browser support. Selecting a service can affect other apps.
+
+Google Password Manager opens a fixed HTTPS web address in the browser. Use Google’s own sign-in page if desired. There is no Inzy access to a Google account vault or Chrome sync API. The separate local password manager is retained. Gemini starts disabled. Settings → Gemini shortcut lets you add or remove a web shortcut for regular tabs. It does not include page text, URL or a prefilled question.
+
+## Portable data
+
+From regular browsing, choose **Privacy and page tools → Encrypted backup and restore**. Choose a document provider and use a unique passphrase of at least ten characters. The INZ1 format uses PBKDF2-HMAC-SHA256 with 600,000 rounds, a random 16-byte salt and AES-256-GCM with a 12-byte nonce. Restore merges supported playlist links and applies the four protection switches. Keep the passphrase separately. There is no recovery service. Review the [privacy notice](../PRIVACY.md) for exclusions.

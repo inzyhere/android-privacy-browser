@@ -1,0 +1,75 @@
+name: Inzy ARM64 build
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_arm64:
+        description: Build on the dedicated Chromium runner
+        type: boolean
+        default: false
+
+      release_candidate:
+        description: Build with the distribution package ID, pending signing and review
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: inzy-arm64-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    if: >-
+      inputs.build_arm64 &&
+      github.ref_protected &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.INZY_BUILD_RUNNER != ''
+    environment: trusted-android-build
+    runs-on: [self-hosted, linux, x64, "${{ vars.INZY_BUILD_RUNNER }}"]
+    timeout-minutes: 1440
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Run host tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Check Linux builder capacity
+        run: |
+          df -h "$RUNNER_TEMP"
+          free -h
+          if ! python3 tools/check_build_host.py "$RUNNER_TEMP" > "$RUNNER_TEMP/capacity.txt"; then
+            cat "$RUNNER_TEMP/capacity.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "::error::Use a dedicated Linux x64 runner with enough disk and RAM. See docs/arm64-test-build.md."
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/capacity.txt"
+
+      - name: Build and verify ARM64 APK
+        env:
+          CANDIDATE: ${{ inputs.release_candidate }}
+        run: |
+          build="$RUNNER_TEMP/inzy-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -m tools.browser check
+          options=()
+          if [[ "$CANDIDATE" == true ]]; then options+=(--release-candidate); fi
+          python3 -m tools.browser build "$build" --jobs 4 "${options[@]}"
+          mkdir -p "$RUNNER_TEMP/inzy-output"
+          cp "$build/src/out/Inzy/apks/ChromePublic.apk" "$RUNNER_TEMP/inzy-output/Inzy-arm64.apk"
+          cd "$RUNNER_TEMP/inzy-output"
+          sha256sum Inzy-arm64.apk | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload verified APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: ${{ runner.temp }}/inzy-output/Inzy-arm64.apk
+          name: inzy-arm64-${{ inputs.release_candidate && 'candidate' || 'test' }}
+          if-no-files-found: error
+          retention-days: 7

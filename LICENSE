@@ -1,0 +1,21 @@
+Inzy source and license status
+
+Copyright remains with each respective rightsholder. This repository
+contains material with different licenses. No blanket license is granted
+by this notice. Existing licenses, including rights to use, modify and
+redistribute covered software, remain in force.
+
+* Chromium code and excerpts retain their applicable BSD-style and
+  third-party notices. See licenses/Chromium.txt and Chromium's source.
+* Vanadium and Titanium patch material is subject to its upstream terms,
+  including GNU GPL version 2 only. See licenses/GPL-2.0.txt,
+  licenses/Vanadium.txt and the exception notes under licenses/.
+* Filter inputs, Android dependencies, codecs, icons and other components
+  require review under their applicable terms. See upstream.lock.json
+  and the source references in README.md.
+
+For independent original work with no applicable grant, all rights are
+reserved pending a licensing decision. docs/license-draft.md is a
+proposal only. It does not change upstream rights or grant a license.
+Review the rights for a combined work and corresponding source before
+publishing source or binaries.

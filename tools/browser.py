@@ -1,0 +1,459 @@
+"""Materialize and validate Inzy's pinned Android Chromium patch set."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.request
+from xml.etree import ElementTree
+
+from tools import apply_android_history_tiles as history_tiles, apply_top_omnibox, page_tools
+from tools.configure_arm64 import RELEASE_PACKAGE, TEST_PACKAGE, configure as arm64_profile
+from tools.prepare_upstream import ROOT, checkout, git, load_pin, verify_gitlink
+
+LOCK = json.loads((ROOT / "upstream.lock.json").read_text())
+CACHE = Path.home() / ".cache" / "privacy-browser"
+# Pinned Vanadium series. Follow Titanium's phone compatibility exclusions,
+# keep HTTPS component updates & card suppression, omit package migration
+# and the separate config APK's index cleanup and regional rule payloads.
+SKIP = {43, 61, 106, 116, 122, 125, 128, 157, 173, 197, 199, 207, 230, 242, 282}
+EXTRA = [
+    "chrome/VERSION",
+    "DEPS",
+    "chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/"
+    "ui/extensions/ExtensionInstallDialogBridge.java",
+    "chrome/android/java/src/org/chromium/chrome/browser/app/appmenu/"
+    "AppMenuPropertiesDelegateImpl.java",
+    "chrome/browser/chrome_browser_main.cc",
+    "extensions/common/api/webstore_private.json",
+    "chrome/android/java/res/layout/new_tab_page_layout.xml",
+    "chrome/android/java/res/xml/appearance_preferences.xml",
+    "chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/NightModeUtils.java",
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/settings/AddressBarPreference.java",
+    str(history_tiles.BRIDGE),
+    str(history_tiles.TOP_SITES),
+    str(apply_top_omnibox.CONTROLLER),
+    str(apply_top_omnibox.APPEARANCE_SETTINGS),
+]
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def upstream(cache):
+    _, commit = load_pin(LOCK, "titanium")
+    ti = cache / commit[:8]
+    if not ti.exists():
+        subprocess.run([sys.executable, ROOT / "tools/prepare_upstream.py", ti], check=True)
+    for name, path in [("titanium", ti), ("vanadium", ti / "vanadium")]:
+        _, pin = load_pin(LOCK, name)
+        require(git(path, "rev-parse", "HEAD") == pin, f"Wrong revision at {path}")
+        require(not git(path, "status", "--porcelain", "--ignored"), f"Dirty cache at {path}")
+    verify_gitlink(ti, LOCK["vanadium"]["commit"])
+    return ti
+
+
+def filters(cache):
+    pin = LOCK["filters"]
+    parts = []
+    for name in ("easylist", "easyprivacy"):
+        digest = pin["sha256"][name]
+        require(re.fullmatch(r"[a-f0-9]{64}", digest), f"Invalid digest for {name}")
+        file = cache / digest
+        if file.exists():
+            data = file.read_bytes()
+        else:
+            url = f"https://raw.githubusercontent.com/easylist/easylist/{pin['commit']}/{name}.txt"
+            with urllib.request.urlopen(url, timeout=90) as response:
+                data = response.read()
+        require(sha(data) == digest, f"Wrong SHA-256 for {name}")
+        if not file.exists():
+            file.write_bytes(data)
+        parts.append(data)
+    return b"\n".join(parts)
+
+
+def series(ti):
+    patches = sorted((ti / "vanadium/patches").glob("*.patch"))
+    require([int(p.name[:4]) for p in patches] == list(range(1, 314)),
+            "Unexpected Vanadium patch sequence")
+    return [p for p in patches if int(p.name[:4]) not in SKIP] + sorted(
+        (ROOT / "patches").glob("*.patch"))
+
+
+def inputs(patches):
+    paths = set()
+    for patch in patches:
+        with patch.open("rb") as lines:
+            for line in lines:
+                if line.startswith(b"diff --git a/"):
+                    paths.add(line.split()[2][2:].decode())
+    return paths
+
+
+def snapshot(cache, repo, commit, files, dest):
+    """Fetch only touched blobs, then copy them out to a disposable patch sandbox."""
+    source = cache / f"{repo}-{commit}"
+    patterns = "".join(f"/{name}\n" for name in sorted(files))
+    if not source.exists():
+        with tempfile.TemporaryDirectory(dir=cache) as tmp:
+            path = Path(tmp) / "git"
+            path.mkdir()
+            git(path, "init", "-q")
+            git(path, "remote", "add", "origin", f"https://github.com/{repo}/{repo}.git")
+            git(path, "fetch", "--depth=1", "--no-tags", "--filter=blob:none", "origin", commit)
+            git(path, "config", "core.sparseCheckout", "true")
+            (path / ".git/info/sparse-checkout").write_text(patterns)
+            git(path, "checkout", "-q", "--detach", commit)
+            path.rename(source)
+    require(git(source, "rev-parse", "HEAD") == commit, f"Wrong revision at {source}")
+    require(not git(source, "status", "--porcelain", "--ignored"), f"Dirty cache at {source}")
+    if (source / ".git/info/sparse-checkout").read_text() != patterns:
+        subprocess.run(["git", "sparse-checkout", "set", "--no-cone", "--stdin"],
+                       cwd=source, text=True, input=patterns, check=True)
+    shutil.copytree(source, dest, ignore=shutil.ignore_patterns(".git"))
+    return source
+
+
+def dependency(src, name):
+    entry = git(src, "ls-tree", "HEAD", "--", name).split()
+    require(entry[:2] == ["160000", "commit"], f"Missing gitlink for {name}")
+    return entry[2]
+
+
+def apply(path, patches):
+    for patch in patches:
+        subprocess.run(["git", "apply", "--whitespace=nowarn", patch], cwd=path, check=True)
+
+
+def check(cache, ti, rules, syntax=False, resources=False):
+    patches = series(ti)
+    with tempfile.TemporaryDirectory(dir=cache) as temp:
+        src = Path(temp) / "src"
+        ref = snapshot(cache, "chromium", LOCK["chromium"]["commit"],
+                       inputs(patches) | set(EXTRA), src)
+        v8 = sorted((ti / "vanadium/subprojects_patches/v8").glob("*.patch"))
+        snapshot(cache, "v8", dependency(ref, "v8"), inputs(v8), src / "v8")
+        apply(src / "v8", v8)
+        print(f"Applying {len(patches)} Chromium patches and {len(v8)} V8 patches", flush=True)
+        apply(src, patches)
+        configure(src, ti, rules)
+        if syntax:
+            check_java(src)
+        if resources:
+            compile_settings(src)
+        print("Source check passed. Search data patches, GN, APK and device checks require a full build.")
+
+
+ANDROID_SOURCES = Path("chrome/android/java/src/org/chromium/chrome/browser/inzy")
+
+
+def install_features(src, rules):
+    # The same GN inputs must be materialized for both the sparse check and the full APK.
+    folder = src / ANDROID_SOURCES
+    folder.mkdir(parents=True, exist_ok=True)
+    for source in (ROOT / "android/inzy").glob("*.java"):
+        shutil.copyfile(source, folder / source.name)
+    (folder / "PageTools.java").write_text(page_tools.render(rules))
+    gni = (src / "chrome/android/chrome_java_sources.gni").read_text()
+    expected = set(re.findall(r'/browser/inzy/([a-zA-Z]+[.]java)"', gni))
+    require(expected and expected == {f.name for f in folder.glob("*.java")},
+            "Inzy Java files and GN source list differ")
+
+
+def check_java(src):
+    import tree_sitter
+    import tree_sitter_java
+
+    parser = tree_sitter.Parser(tree_sitter.Language(tree_sitter_java.language()))
+    changed = inputs((ROOT / "patches").glob("*.patch"))
+    changed.update((str(apply_top_omnibox.CONTROLLER), str(apply_top_omnibox.APPEARANCE_SETTINGS)))
+    files = sorted(name for name in changed if name.endswith(".java"))
+    files.extend(str(p.relative_to(src)) for p in (src / ANDROID_SOURCES).glob("*.java"))
+    require(files, "No Android changes found")
+    for name in files:
+        tree = parser.parse((src / name).read_bytes())
+        require(not tree.root_node.has_error, f"Java syntax error in {name}")
+    print(f"Parsed {len(files)} changed Java sources")
+
+
+def brand(src, ti):
+    icons = ROOT / "branding"
+    res = src / "chrome/android/java/res_vanadium_base"
+    for density, size in zip(("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"), (2, 3, 4, 6, 8)):
+        folder = res / f"mipmap-{density}"
+        for name in ("app_icon", "layered_app_icon", "layered_app_icon_background"):
+            px = size * (24 if name == "app_icon" else 54)
+            shutil.copyfile(icons / f"icon-{px}.png", folder / f"{name}.png")
+    shutil.copyfile(icons / "themed_app_icon.xml", res / "drawable/themed_app_icon.xml")
+    channel = res / "values/channel_constants.xml"
+    channel.write_text(channel.read_text().replace('false">Vanadium', 'false">Inzy'))
+
+    # Limit rebranding to the upstream UI messages. Preserve paths, API names,
+    # license comments and credit to upstream authors.
+    for filename in inputs(sorted((ti / "vanadium/patches").glob("*.patch"))[:3]):
+        if not filename.endswith((".grd", ".grdp", ".xtb")):
+            continue
+        file = src / filename
+        data = file.read_bytes()
+        file.write_bytes(re.sub(rb'Vanadium(?! Authors)', b'Inzy', data))
+
+
+def configure(src, ti, rules, package=TEST_PACKAGE):
+    version = ".".join(line.split("=")[1] for line in (src / "chrome/VERSION").read_text().splitlines())
+    require(version == LOCK["chromium"]["version"], "Chromium version mismatch")
+    history_tiles.apply(src, include_layout=False)
+    apply_top_omnibox.apply(src)
+    brand(src, ti)
+    install_features(src, rules)
+    (src / "vanadium/android_config/filter_lists/filter_lists_easylist.txt").write_bytes(rules)
+    process = src / "chrome/browser/browser_process_impl.cc"
+    code = process.read_text()
+    require(code.count("INZY_FILTER_SHA256") == 1, "Missing filter version placeholder")
+    process.write_text(code.replace("INZY_FILTER_SHA256", sha(rules)))
+
+    args = arm64_profile(git(ti, "show", "HEAD:args.gn"), package)
+    args += "enable_android_secondary_abi = false\n"
+    for flag in ['target_cpu = "arm64"', 'is_desktop_android = true', 'target_os = "android"',
+                 f'chrome_public_manifest_package = "{package}"', 'enable_reporting = false']:
+        require(flag in args.splitlines(), f"Missing GN argument {flag}")
+    out = src / "out/Inzy"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "args.gn").write_text(args)
+    validate(src)
+
+
+SETTINGS = {
+    "chrome/android/java/res/xml/main_preferences.xml": {
+        "search_engine", "address_bar", "privacy", "inzy_safety", "default_browser",
+        "autofill_and_passwords", "inzy_protection", "tabs", "homepage", "notifications",
+        "appearance", "inzy_gemini", "accessibility", "content_settings", "languages",
+        "downloads", "developer", "about_chrome",
+    },
+    "chrome/android/java/res/xml/developer_preferences.xml": {"tracing", "inzy_inspect"},
+    "chrome/browser/autofill/android/java/res/xml/autofill_and_passwords_preferences.xml": {
+        "autofill_and_passwords_gpm", "autofill_and_passwords_payments",
+        "autofill_and_passwords_addresses", "inzy_google_passwords", "inzy_google_autofill",
+        "inzy_providers",
+    },
+}
+
+
+def validate_preferences(path, expected):
+    android = "{http://schemas.android.com/apk/res/android}"
+    rows = {}
+    for pref in ElementTree.parse(path).iter():
+        key = pref.get(android + "key")
+        if key:
+            require(key not in rows, f"Duplicate setting {key} in {path}")
+            rows[key] = pref
+    require(expected <= rows.keys(), f"Missing settings in {path}: {expected - rows.keys()}")
+    if "inzy_inspect" in rows:
+        switch = rows["inzy_inspect"]
+        require(switch.tag.endswith(".ChromeSwitchPreference")
+                and switch.get(android + "persistent") == "false"
+                and switch.get(android + "defaultValue", "false") == "false",
+                "DevTools must be controlled by the explicit opt-in switch")
+
+
+def compile_settings(src):
+    binary = os.environ.get("AAPT2")
+    if not binary:
+        candidates = (Path(os.environ.get("ANDROID_HOME", "/nonexistent")) / "build-tools").glob("*/aapt2")
+        binary = next(iter(sorted(candidates, reverse=True)), None)
+    require(binary, "Set AAPT2 or install Android SDK Build Tools under ANDROID_HOME")
+    files = [*SETTINGS, "chrome/android/java/res/values/ids.xml"]
+    with tempfile.TemporaryDirectory() as dest:
+        subprocess.run([binary, "compile", *(src / name for name in files), "-o", dest], check=True)
+        require(len(list(Path(dest).glob("*.flat"))) == len(files), "Missing compiled resources")
+    print(f"Compiled {len(files)} Android resource files")
+
+
+def validate(src):
+    for path, keys in SETTINGS.items():
+        validate_preferences(src / path, keys)
+    android_java = "chrome/android/java/src/org/chromium/chrome/browser/"
+    devtools = ("chrome/browser/devtools/android/java/src/org/chromium/chrome/browser/"
+                "devtools/DevToolsWindowAndroid.java")
+    # Keep these checks against the resulting sources, including unpatched
+    # upstream code that our additions depend on.
+    for name, anchor in [
+        ("components/browser_ui/accessibility/android/java/src/org/chromium/components/"
+         "browser_ui/accessibility/PageZoomUtils.java", "PAGE_ZOOM_ALWAYS_SHOW_MENU_ITEM, true"),
+        ("content/public/common/content_features.cc",
+         "kAndroidDevToolsFrontend, base::FEATURE_ENABLED_BY_DEFAULT"),
+        ("components/autofill/core/common/autofill_prefs.cc",
+         "RegisterBooleanPref(kAutofillUsingPlatformAutofill, true)"),
+        ("chrome/browser/flags/android/chrome_feature_list.cc",
+         "kSettingsSearchCollapsibleSearchBox, base::FEATURE_ENABLED_BY_DEFAULT"),
+        ("chrome/browser/flags/android/chrome_feature_list.cc",
+         "kUseWebUiNtpAndroid, base::FEATURE_DISABLED_BY_DEFAULT"),
+        (android_java + "settings/MainSettings.java", "InzySettings.safety("),
+        (android_java + "autofill/settings/AutofillAndPasswordsFragment.java", "InzySettings.passwords("),
+        (android_java + "tracing/settings/DeveloperSettings.java", 'profile.getBoolean("inspect", false)'),
+        (android_java + "tabbed_mode/TabbedAppMenuPropertiesDelegate.java",
+         "inzyPageItem(tab, url, R.id.dev_tools_inspect"),
+        (devtools, '.getBoolean("inspect", false)'),
+        (devtools, 'webContents.isDestroyed() || profile.isOffTheRecord()'),
+        (devtools, 'DevToolsWindowAndroidJni.get().isDevToolsAllowedFor(profile, webContents)'),
+        ("components/content_settings/core/browser/cookie_settings.cc",
+         "CookieControlsMode::kBlockThirdParty"),
+        ("chrome/browser/ui/browser_ui_prefs.cc", "blink::kWebRTCIPHandlingDisableNonProxiedUdp"),
+        ("chrome/android/java/src/org/chromium/chrome/browser/firstrun/FirstRunActivityBase.java",
+         "DEFAULT_METRICS_AND_CRASH_REPORTING = false"),
+        ("chrome/browser/chrome_browser_main.cc", "g_browser_process->subresource_filter_ruleset_service();"),
+        ("chrome/android/BUILD.gn", "//third_party/androidx:exoplayer_java"),
+        ("chrome/browser/android/tab_android.cc", "Java_TabImpl_onInzyMedia"),
+        ("chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java",
+         "@CalledByNative\n    @Deprecated\n    @Override\n    public boolean isIncognito()"),
+        ("components/omnibox/common/omnibox_features.cc",
+         "BASE_FEATURE(kOmniboxSiteSearch, enable_if(IS_ANDROID))"),
+        ("chrome/android/BUILD.gn", "//vanadium/android_config/filter_lists:easylist_ruleset_assets"),
+        ("components/subresource_filter/core/browser/subresource_filter_features.cc",
+         "kPresetLiveRunOnAllSites, true"),
+        ("extensions/common/api/webstore_private.json", '"inactive"'),
+        (EXTRA[7], "night_mode.settings.ThemeSettingsFragment"),
+        (EXTRA[8], "return ThemeType.SYSTEM_DEFAULT;"),
+        (EXTRA[9], "ToolbarPositionAndSource.TOP_SETTINGS;"),
+        (apply_top_omnibox.CONTROLLER, apply_top_omnibox.CONTROLLER_AFTER),
+        (apply_top_omnibox.MAIN_SETTINGS, apply_top_omnibox.MAIN_SETTINGS_AFTER),
+        (apply_top_omnibox.APPEARANCE_SETTINGS, apply_top_omnibox.APPEARANCE_SETTINGS_AFTER),
+        (history_tiles.BRIDGE, history_tiles.REPLACEMENT),
+        (history_tiles.TOP_SITES, history_tiles.TOP_SITES_REPLACEMENT),
+        (history_tiles.NTP_UTILS, "return LayoutType.REMOVE;"),
+        ("components/content_settings/core/common/features.cc",
+         "kDarkenWebsitesCheckboxInThemesSetting,\n             base::FEATURE_ENABLED_BY_DEFAULT"),
+        ("chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java",
+         "mNtpSearchBox.getView().setVisibility(View.GONE)"),
+        ("components/ntp_tiles/most_visited_sites.cc", "tile.source != TileSource::TOP_SITES"),
+        (EXTRA[2], "ModalDialogProperties.FILTER_TOUCH_FOR_SECURITY, true"),
+        (EXTRA[2], "mOnClickRadioButton.setChecked(true)"),
+        (EXTRA[3], "bundle.putString(TAB_URL_BUNDLE_KEY, tabUrl.getSpec())"),
+        ("chrome/browser/ui/browser_ui_prefs.cc", "prefs::kHttpsOnlyModeEnabled, true"),
+        ("chrome/browser/profiles/profile.cc", "prefs::kSearchSuggestEnabled,\n      false"),
+    ]:
+        require(anchor in (src / name).read_text(), f"Missing {anchor} in {name}")
+    for name, forbidden in [
+        (EXTRA[6], "inzy_private"),
+        (EXTRA[6], "inzy_bookmarks"),
+        (EXTRA[6], "@mipmap/app_icon"),
+        ("chrome/android/BUILD.gn", "//titanium/dist:extension_assets"),
+        ("extensions/browser/manifest_v2_handler.cc", "g_allow_mv2_for_testing = true"),
+        ("chrome/android/java/AndroidManifest.xml", '<original-package android:name="org.chromium.chrome"'),
+    ]:
+        require(forbidden not in (src / name).read_text(), f"Unexpected {forbidden} in {name}")
+    for file in ["java/res/layout/new_tab_page_layout.xml", "java/res/values/ids.xml",
+                 "java/res_vanadium_base/drawable/themed_app_icon.xml",
+                 "java/res_vanadium_base/values/channel_constants.xml",
+                 "../browser/ui/android/toolbar/java/res/layout/toolbar_phone.xml"]:
+        ElementTree.parse(src / "chrome/android" / file)
+
+
+def build(work, jobs, package=TEST_PACKAGE, *, install_deps=True):
+    """Start only in a new directory. Never reset or clean an existing source tree."""
+    work = work.resolve()
+    require(not work.is_relative_to(ROOT), "Choose a build directory outside the repository")
+    require(not work.exists(), "Choose a new build directory")
+    subprocess.run([sys.executable, ROOT / "tools/check_build_host.py", work.parent], check=True)
+    cache = CACHE
+    cache.mkdir(parents=True, exist_ok=True)
+    ti, rules = upstream(cache), filters(cache)
+    work.mkdir()
+    src = work / "src"
+    depot = work / "depot_tools"
+    chromium_url, chromium_pin = load_pin(LOCK, "chromium")
+    depot_url, depot_pin = load_pin(LOCK, "depot_tools")
+    checkout(src, chromium_url, chromium_pin)
+    git(src, "remote", "add", "origin", chromium_url)
+    checkout(depot, depot_url, depot_pin)
+    git(depot, "remote", "add", "origin", depot_url)
+    env = dict(os.environ, PATH=f"{depot}:{os.environ['PATH']}", DEPOT_TOOLS_UPDATE="0")
+    env.pop("GCLIENT_FILE", None)
+    subprocess.run([depot / "ensure_bootstrap"], cwd=work, env=env, check=True)
+    require(git(depot, "rev-parse", "HEAD") == depot_pin, "depot_tools changed during bootstrap")
+    # Retain Titanium's Android/PGO solution. Use our pinned filters, no
+    # external extension download, and check subproject patch failures.
+    solution, hooks = (ti / ".gclient").read_text().split("hooks = [", 1)
+    require("target_os = ['android']" in hooks, "Expected Android solution")
+    (work / ".gclient").write_text(solution + "target_os = ['android']\n")
+    subprocess.run(["gclient", "sync", "--no-history", "--nohooks", "-j", str(jobs)],
+                   cwd=work, env=env, check=True)
+    require(git(src, "rev-parse", "HEAD") == LOCK["chromium"]["commit"], "gclient changed Chromium")
+    apply(src, series(ti))
+    for name in ("v8", "third_party/search_engines_data/resources"):
+        require(git(src / name, "rev-parse", "HEAD") == dependency(src, name), f"Wrong {name} pin")
+        patches = sorted((ti / "vanadium/subprojects_patches" / name).glob("*.patch"))
+        require(patches, f"No patches for {name}")
+        apply(src / name, patches)
+    configure(src, ti, rules, package)
+    if install_deps:
+        subprocess.run(["build/install-build-deps.sh", "--android", "--no-prompt"],
+                       cwd=src, env=env, check=True)
+    subprocess.run(["gclient", "runhooks"], cwd=work, env=env, check=True)
+    subprocess.run(["gn", "gen", "out/Inzy"], cwd=src, env=env, check=True)
+    subprocess.run(["autoninja", "-C", "out/Inzy", "-j", str(jobs), "chrome_public_apk"],
+                   cwd=src, env=env, check=True)
+    apk = src / "out/Inzy/apks/ChromePublic.apk"
+    verify_apk(apk)
+    sdk_tools = src / "third_party/android_sdk/public/build-tools/37.0.0"
+    env["JAVA_HOME"] = str(src / "third_party/jdk/current")
+    subprocess.run([sdk_tools / "apksigner", "verify", apk], env=env, check=True)
+    badging = subprocess.check_output([sdk_tools / "aapt2", "dump", "badging", apk],
+                                       text=True, env=env)
+    require(f"package: name='{package}'" in badging, "Unexpected APK package")
+    print(f"Built {package} for verification: {apk}")
+
+
+def verify_apk(apk):
+    from zipfile import ZIP_STORED, ZipFile
+
+    with ZipFile(apk) as archive:
+        require("assets/unindexed_ruleset" in archive.namelist(), "Missing filter asset")
+        require(not any(n.endswith(".crx") for n in archive.namelist()), "Unexpected bundled CRX")
+        asset = archive.getinfo("assets/unindexed_ruleset")
+        require(asset.file_size > 0 and asset.compress_type == ZIP_STORED,
+                "Missing or compressed filter asset")
+        require(any(n.startswith("lib/arm64-v8a/") and n.endswith(".so") for n in archive.namelist()),
+                "Missing ARM64 libraries")
+        require(archive.testzip() is None, "Corrupt APK")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="action", required=True)
+    checker = commands.add_parser("check", help="Exercise pinned Chromium and V8 patches without compiling")
+    checker.add_argument("--java", action="store_true", help="Also parse changed Java with tree-sitter")
+    checker.add_argument("--resources", action="store_true", help="Compile Android settings XML with aapt2")
+    builder = commands.add_parser("build", help="Build an ARM64 APK on a Chromium builder")
+    builder.add_argument("work", type=Path, help="A new directory outside the repository")
+    builder.add_argument("--jobs", type=int, default=4)
+    builder.add_argument("--deps-installed", action="store_true",
+                         help="Use a provisioned Android builder without running the system installer")
+    builder.add_argument("--release-candidate", action="store_true",
+                         help="Use the distribution package ID. Requires independent signing.")
+    args = parser.parse_args()
+    if args.action == "check":
+        CACHE.mkdir(parents=True, exist_ok=True)
+        check(CACHE, upstream(CACHE), filters(CACHE), args.java, args.resources)
+    else:
+        require(args.jobs > 0, "Jobs must be positive")
+        build(args.work, args.jobs, RELEASE_PACKAGE if args.release_candidate else TEST_PACKAGE,
+              install_deps=not args.deps_installed)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        sys.exit(f"Inzy setup failed: {error}")

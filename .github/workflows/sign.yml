@@ -1,0 +1,104 @@
+name: Sign reviewed ARM64 candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful ARM64 candidate build run ID
+        required: true
+        type: string
+      sha256:
+        description: Independently approved SHA-256 of the candidate APK
+        required: true
+        type: string
+      tag:
+        description: Existing reviewed version tag on this exact commit, e.g. v1.0.0
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  sign:
+    if: >-
+      github.event.repository.private == false &&
+      github.ref_protected &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release-signing
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Verify trusted build provenance, tag, digest and package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BUILD_RUN: ${{ inputs.run_id }}
+          HASH: ${{ inputs.sha256 }}
+          VERSION: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$BUILD_RUN" =~ ^[0-9]+$ && "$HASH" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$(gh api "repos/$GH_REPO/commits/$VERSION" --jq .sha)" == "$GITHUB_SHA" ]]
+          gh api "repos/$GH_REPO/actions/runs/$BUILD_RUN" | jq -e '
+            .path == ".github/workflows/arm64-apk.yml" and .event == "workflow_dispatch" and
+            .conclusion == "success" and .head_sha == env.GITHUB_SHA and
+            .head_branch == env.GITHUB_REF_NAME and .head_repository.full_name == env.GH_REPO'
+          gh run download "$BUILD_RUN" --name inzy-arm64-candidate --dir candidate
+          echo "$HASH  candidate/Inzy-arm64.apk" | sha256sum --check
+          sdk="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$sdk/aapt2" dump badging candidate/Inzy-arm64.apk > badging
+          grep -Fq "package: name='com.inzyhere.privacybrowser'" badging
+          grep -Fq "native-code: 'arm64-v8a'" badging
+          echo "BUILD_TOOLS=$sdk" >> "$GITHUB_ENV"
+      - name: Sign APK and verify the expected public certificate
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+          CERT: ${{ vars.INZY_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          [[ "$CERT" =~ ^[0-9a-f]{64}$ ]]
+          umask 077
+          key="$(mktemp "$RUNNER_TEMP/inzy.XXXXXX")"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$key"
+          "$BUILD_TOOLS/apksigner" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASS --key-pass env:KEY_PASS \
+            --out Inzy-arm64.apk candidate/Inzy-arm64.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs Inzy-arm64.apk > certs
+          [[ "$(awk '/Signer.*certificate SHA-256 digest: / {print $NF}' certs | sort -u)" == "$CERT" ]]
+          grep -Fxq "Number of signers: 1" certs
+          sha256sum Inzy-arm64.apk > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: signed-arm64
+          path: |
+            Inzy-arm64.apk
+            SHA256SUMS
+          retention-days: 3
+          if-no-files-found: error
+
+  draft:
+    needs: sign
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Stage a release for device and license review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$(gh api "repos/$GH_REPO/commits/$VERSION" --jq .sha)" == "$GITHUB_SHA" ]]
+          gh run download "$GITHUB_RUN_ID" --name signed-arm64
+          sha256sum --check SHA256SUMS
+          gh release create "$VERSION" Inzy-arm64.apk SHA256SUMS --draft --verify-tag --generate-notes

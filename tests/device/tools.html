@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<title>Inzy device checks</title>
+<style>
+  :root { color-scheme: light dark; font: 17px/1.5 system-ui }
+  main { margin: 3rem auto; max-width: 36rem; padding: 1rem }
+  button { font: inherit; padding: .8rem; border-radius: .75rem }
+  dd { margin: 0 0 1rem; font-weight: bold }
+</style>
+<main>
+  <h1>Developer tools</h1>
+  <p>Inspect this button, tap it, then look for the click count in Console.</p>
+  <button id="inspect-target">Clicks · 0</button>
+  <h2>Hardware details visible to this page</h2>
+  <dl>
+    <dt>Logical processors</dt><dd id="cores"></dd>
+    <dt>Memory estimate</dt><dd id="memory"></dd>
+    <dt>Unmasked WebGL renderer extension</dt><dd id="renderer"></dd>
+  </dl>
+  <p>Values stay on this page. No reports are sent.</p>
+</main>
+<script>
+const target = document.getElementById('inspect-target');
+let count = 0;
+target.onclick = () => {
+  target.textContent = 'Clicks · ' + (++count);
+  console.log('Inzy device check', count);
+};
+document.getElementById('cores').textContent = navigator.hardwareConcurrency ?? 'Unavailable';
+document.getElementById('memory').textContent = navigator.deviceMemory ? navigator.deviceMemory + ' GB' : 'Unavailable';
+const gl = document.createElement('canvas').getContext('webgl');
+document.getElementById('renderer').textContent = !gl ? 'WebGL unavailable' :
+  gl.getExtension('WEBGL_debug_renderer_info') ? 'Exposed' : 'Hidden';
+</script>
+</html>

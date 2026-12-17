@@ -19,13 +19,16 @@ NTP_UTILS_REPLACEMENT = """        // The Android grid has no AI Mode tile or be
         return LayoutType.DEFAULT;"""
 
 
-def apply(src: Path) -> None:
+def apply(src: Path, *, include_layout=True) -> None:
     pending = []
-    for relative_path, before, after in (
+    edits = [
         (BRIDGE, ANCHOR, REPLACEMENT),
         (TOP_SITES, TOP_SITES_ANCHOR, TOP_SITES_REPLACEMENT),
-        (NTP_UTILS, NTP_UTILS_ANCHOR, NTP_UTILS_REPLACEMENT),
-    ):
+    ]
+    # The full browser already removes the AI composeplate in 04-browser.patch.
+    if include_layout:
+        edits.append((NTP_UTILS, NTP_UTILS_ANCHOR, NTP_UTILS_REPLACEMENT))
+    for relative_path, before, after in edits:
         path = src / relative_path
         source = path.read_text(encoding="utf-8")
         if source.count(before) != 1:

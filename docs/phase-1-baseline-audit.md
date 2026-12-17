@@ -1,5 +1,7 @@
 # Phase 1: baseline and dependency audit
 
+> Historical checkpoint. For the integrated browser, use the [current Buildkite command](arm64-test-build.md#buildkite) and [feature guide](features.md).
+
 Reviewed 2026-12-17 against private main `c3fd0684b25e6c0dd557909ec081a0acdcf7a4b0`, [the owner-approved architecture](inzy-blueprint.md) and the exact revisions in [upstream.lock.json](../upstream.lock.json). This is an engineering checkpoint, not release clearance. The browser's final name is undecided.
 
 ## What is in the baseline?

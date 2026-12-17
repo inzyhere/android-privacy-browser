@@ -1,5 +1,7 @@
 # Phase 2: native browsing UI checkpoint
 
+> Historical checkpoint. For the integrated browser, use the [current Buildkite command](arm64-test-build.md#buildkite) and [feature guide](features.md).
+
 The first change limits what the Android native Most Visited JNI bridge returns, using Chromium's existing ranked data. It admits at most eight HTTP(S) Top Sites entries with a positive recorded visit count. This excludes native popular/enterprise/custom/homepage entries and unvisited prepopulated pages; it does not add a new history store or touch Web Store extension paths. Chromium's factory does not create a MostVisitedSites instance for an off-the-record profile.
 
 This is a **source-only** increment. It does not guarantee all rendered New Tab Page tiles are history-only: other UI code can add shortcuts after this callback, and the upstream history service may include past search URLs. Follow-up work: audit the Java tile insertion and native-vs-WebUI route, remove any promotional/personal-query suggestions, keep one top omnibox and remove the duplicate NTP search/logo without breaking focus/accessibility. Validate clearing history, private mode, fresh profile without filler, rendering at eight, theme changes and process restart on Android before calling the home screen done.
