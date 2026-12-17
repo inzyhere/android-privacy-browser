@@ -12,8 +12,6 @@ The script runs Python tests and host checks, builds the full test browser and u
 
 The default build root is `$TMPDIR` or `/tmp`. Set `INZY_BUILD_ROOT` to a large existing directory outside the checkout if needed. Plan for 250–300 GB of free SSD and about 32 GB of RAM. Set `INZY_JOBS` to change the default of four compiler jobs. The wrapper passes `--deps-installed` to avoid invoking a system installer. On an unprovisioned machine use the builder instructions below.
 
-The [older three-stage tools](baseline-build.md) reproduce the earlier Chromium baseline. They omit the full product patch set. Replace that previous sequence with the single command above to test the new browser. The [architecture](inzy-blueprint.md) and [earlier device checkpoint](indster-checkpoint.md) explain the difference.
-
 ## GitHub Actions
 
 Lightweight checks run on standard public GitHub runners. Private repositories skip this workflow to avoid spending minutes. GitHub Actions APK compilation runs via **Inzy ARM64 build** on a protected default branch, after enabling its build input. A successful job uploads a test artifact for seven days with the SHA-256 in the job summary.

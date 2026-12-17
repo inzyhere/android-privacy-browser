@@ -4,9 +4,9 @@
 
 Inzy is a privacy-focused Android browser built from pinned Chromium **159.0.8154.58**. Its native `chrome_public_apk` includes Blink, V8, Chromium networking and sandboxing. The Android UI uses Chromium’s Java views and preferences. The repository contains patches, Android source, rule generation, upstream pins and ARM64 build tooling.
 
-[Architecture and implementation plan](docs/inzy-blueprint.md) · [Buildkite instructions](docs/arm64-test-build.md#buildkite) · [Historical device checkpoint](docs/indster-checkpoint.md)
+[Architecture and implementation plan](docs/inzy-blueprint.md) · [Buildkite instructions](docs/arm64-test-build.md#buildkite) · [Release controls](docs/releases.md)
 
-**Development status** — Source checks exercise the Chromium and V8 patches. The Android overlays compile against SDK 36 and Media3 in isolation. A full dependency sync, GN generation, integrated build, signing and phone tests are still outstanding. The earlier Buildkite #7 APK confirmed the baseline on Android 16. This integrated version still needs a new build. Treat saved data and browser features as experimental.
+**Development status** — Source checks exercise the Chromium and V8 patches. The Android overlays compile against SDK 36 and Media3 in isolation. A full dependency sync, GN generation, integrated build, signing and phone tests are still outstanding. Treat saved data and browser features as experimental.
 
 ## Using Inzy
 
@@ -21,7 +21,7 @@ Inzy is a privacy-focused Android browser built from pinned Chromium **159.0.815
 
 ## Source checks
 
-Use Python 3.10+, Git, a JDK supporting Java 17, Node.js with the built-in test runner, Android SDK Platform 36 and Android SDK Build Tools. Set `ANDROID_HOME` to the SDK. A standalone Eclipse compiler can be selected with `ECJ_JAR`. The first source check downloads partial Chromium and V8 trees, Titanium, Vanadium and pinned filter lists under `~/.cache/privacy-browser`. It applies patches in a disposable directory.
+Use Python 3.10+, Git, a JDK supporting Java 17, a C++20 compiler (g++), Node.js with the built-in test runner, Android SDK Platform 36 and Android SDK Build Tools. Set `ANDROID_HOME` to the SDK. A standalone Eclipse compiler can be selected with `ECJ_JAR`. The first source check downloads partial Chromium and V8 trees, Titanium, Vanadium and pinned filter lists under `~/.cache/privacy-browser`. It applies patches in a disposable directory.
 
 ```sh
 python3 -m venv "$HOME/.cache/privacy-browser/venv"
@@ -30,15 +30,17 @@ py="$HOME/.cache/privacy-browser/venv/bin/python"
 "$py" -m unittest discover -s tests -v
 tests/run-java.sh
 node --test tests/page.test.cjs
+"$py" -m tools.audit
 "$py" -m tools.check_android
-"$py" -m tools.browser check --java --resources
+"$py" -m tools.check_signing
+"$py" -m tools.browser check --java --resources --native
 ```
 
-The lightweight `python3 -m tools.browser check` works without the SDK. The additional flags parse changed Java and compile selected Android resources. These checks do not link the browser or run Android.
+The lightweight `python3 -m tools.browser check` works without the SDK. The additional flags parse changed Java, compile selected Android resources and run isolated C++ functions with host fixtures. The signing test uses a synthetic APK and disposable keys. These checks do not link the browser or run Android.
 
 ## ARM64 build and distribution
 
-For the full browser on a prepared Buildkite agent run **`bash .buildkite/build-android.sh`**. This command uses the current Android overlays, the UI policies from main and the pinned network filters. The previous three-stage driver is kept for [baseline reproduction](docs/baseline-build.md).
+For the full browser on a prepared Buildkite agent run **`bash .buildkite/build-android.sh`**. This command uses the current Android overlays, the UI policies from main and the pinned network filters.
 
 For a local build use an x86-64 Ubuntu Chromium builder with ample SSD space and permission to install dependencies. The destination must be new and outside this repository.
 
@@ -51,4 +53,4 @@ The test target is `$HOME/inzy-build/src/out/Inzy/apks/ChromePublic.apk` with pa
 
 ## Source and notices
 
-[Chromium](https://chromium.googlesource.com/chromium/src/), [Vanadium](https://github.com/GrapheneOS/Vanadium) and [Titanium](https://github.com/jqssun/android-titanium-browser) are independent upstream projects. The phone adaptations in `patches/01-phone.patch` derive in part from Titanium’s patch script. See [license status](LICENSE), [upstream notices](licenses/), [contributing](CONTRIBUTING.md) and [security reporting](SECURITY.md). EasyList and EasyPrivacy use a [pinned snapshot](https://github.com/easylist/easylist/tree/74ef03e915f73457e99ffb70027d1fb769358956). Review [filter licensing](https://easylist.to/pages/licence.html), codec rights and corresponding-source obligations before distribution.
+[Chromium](https://chromium.googlesource.com/chromium/src/), [Vanadium](https://github.com/GrapheneOS/Vanadium) and [Titanium](https://github.com/jqssun/android-titanium-browser) are independent upstream projects. The phone adaptations in `patches/01-phone.patch` derive in part from Titanium’s patch script. See [license status](LICENSE), [dependency inventory](THIRD_PARTY_NOTICES.md), [upstream notices](licenses/), [contributing](CONTRIBUTING.md) and [security reporting](SECURITY.md). EasyList and EasyPrivacy use a [pinned snapshot](https://github.com/easylist/easylist/tree/74ef03e915f73457e99ffb70027d1fb769358956). Review [filter licensing](https://easylist.to/pages/licence.html), codec rights and corresponding-source obligations before distribution.

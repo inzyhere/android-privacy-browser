@@ -1,6 +1,6 @@
 # Inzy Browser architecture and implementation plan
 
-**Approved Android architecture.** Inzy uses one top address bar and Google as the initial search engine. The earlier Buildkite #7 validated the Chromium baseline only.
+**Approved Android architecture.** Inzy uses one top address bar and Google as the initial search engine.
 
 ## Architecture and budget
 
@@ -12,7 +12,7 @@
 
 ## Phase 1: audit and release prerequisites
 
-See the [baseline and dependency audit](phase-1-baseline-audit.md) for evidence and open release gates.
+See the [dependency inventory](../THIRD_PARTY_NOTICES.md) and [release gates](releases.md).
 
 Inventory existing Chromium, Vanadium and Titanium patches, dependencies, filter data and prospective model assets; distinguish inherited features from local changes and validate against Quetta-inspired requirements without copying Quetta assets. Audit attribution, redistribution and corresponding-source obligations. Keep private development history private. Document the evidence, implementation gaps and the privacy/security and regression gates before expanding feature scope.
 
@@ -43,8 +43,8 @@ Reader mode, one-tap browsing-session clearing, user-script manager with explici
 ## Phase 6: hybrid CI, security and distribution preparation
 
 - Standard public GitHub-hosted runners: lightweight patch checks, source validation (Java, Python, native), unit tests, filter and dependency/license checks. Do not assume standard runners can compile Chromium. Keep protected signing outside untrusted PR jobs.
-- Design a manually dispatched, trusted Chromium job for a suitable donated or existing Linux self-hosted machine (~32 GB RAM, 250–300 GB available SSD). Keep PRs isolated, pin dependencies/engine, and verify APK provenance, package, ABI and hash before signing. No stable zero-cost release builder is secured. Build #7 used a limited no-card Buildkite trial; do not count that as ongoing capacity.
-- Draft release notes and security-update policy. Plan GitHub Pages docs/privacy policy and Obtainium-compatible signed GitHub releases with SHA-256 checksums. Keep signing keys out of history and public repos. No workflow, runner or publishing change is needed merely to adopt this document.
+- Design a manually dispatched, trusted Chromium job for a suitable donated or existing Linux self-hosted machine (~32 GB RAM, 250–300 GB available SSD). Keep PRs isolated, pin dependencies/engine, and verify APK provenance, package, ABI and hash before signing. No stable zero-cost release builder is secured.
+- Draft release notes and security-update policy. Plan GitHub Pages docs/privacy policy and Obtainium-compatible signed GitHub releases with SHA-256 checksums. Keep signing keys out of history and public repos.
 
 ## Phase 7: compilation, device tests and signed release
 
