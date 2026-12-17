@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run on a trusted, pre-provisioned Linux Android Chromium worker.
+# Run only on a trusted Linux Android Chromium worker.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 revision=$(git rev-parse HEAD)
@@ -9,6 +9,13 @@ if [[ -n "${BUILDKITE_COMMIT:-}" && "$BUILDKITE_COMMIT" != HEAD && "$BUILDKITE_C
 fi
 root=${INZY_BUILD_ROOT:-${TMPDIR:-/tmp}}
 jobs=${INZY_JOBS:-4}
+install_deps=${INZY_INSTALL_DEPS:-0}
+dep_options=()
+case "$install_deps" in
+  0) dep_options+=(--deps-installed) ;;
+  1) export DEBIAN_FRONTEND=noninteractive ;;
+  *) echo "INZY_INSTALL_DEPS must be 0 or 1" >&2; exit 1 ;;
+esac
 [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || { echo "INZY_JOBS must be positive" >&2; exit 1; }
 
 echo "--- Checking source at $revision"
@@ -16,7 +23,7 @@ python3 -m unittest discover -s tests -q
 python3 tools/check_build_host.py "$root"
 work=$(mktemp -d "$root/inzy.XXXXXXXX")
 echo "--- Compiling the full ARM64 test browser in $work"
-python3 -m tools.browser build "$work/browser" --deps-installed --jobs "$jobs"
+python3 -m tools.browser build "$work/browser" "${dep_options[@]}" --jobs "$jobs"
 
 echo "--- Packaging the verified test APK"
 out="artifacts/$revision"
