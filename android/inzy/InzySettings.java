@@ -97,16 +97,19 @@ public final class InzySettings {
         }
     }
 
+    @SuppressWarnings("deprecation")
     public static boolean requestDefaultBrowser(Activity activity) {
         if (Build.VERSION.SDK_INT >= 29) {
             try {
                 RoleManager roles = activity.getSystemService(RoleManager.class);
                 if (roles != null && roles.isRoleAvailable(RoleManager.ROLE_BROWSER)
-                        && !roles.isRoleHeld(RoleManager.ROLE_BROWSER)
-                        && launch(activity, roles.createRequestRoleIntent(RoleManager.ROLE_BROWSER))) {
+                        && !roles.isRoleHeld(RoleManager.ROLE_BROWSER)) {
+                    // The role controller needs a calling activity to identify the browser.
+                    activity.startActivityForResult(
+                            roles.createRequestRoleIntent(RoleManager.ROLE_BROWSER), 0x49B2);
                     return true;
                 }
-            } catch (SecurityException unavailable) {
+            } catch (ActivityNotFoundException | SecurityException unavailable) {
                 // Some managed devices only expose the system settings screen.
             }
         }

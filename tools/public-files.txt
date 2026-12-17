@@ -76,6 +76,7 @@ tests/device/tools.html
 tests/java/FeatureTest.java
 tests/java/ImportTest.java
 tests/java/TransferTest.java
+tests/native_import.cc
 tests/page.test.cjs
 tests/run-java.sh
 tests/test_apply_android_history_tiles.py

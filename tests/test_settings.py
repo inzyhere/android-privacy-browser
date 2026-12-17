@@ -53,6 +53,7 @@ class SettingsTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         code = (root / "android/inzy/InzySettings.java").read_text()
         patch = (root / "patches/12-default-browser.patch").read_text()
+        self.assertIn("activity.startActivityForResult(", code)
         self.assertIn("roles.createRequestRoleIntent(RoleManager.ROLE_BROWSER)", code)
         self.assertIn("!roles.isRoleHeld(RoleManager.ROLE_BROWSER)", code)
         self.assertIn("Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS", code)
