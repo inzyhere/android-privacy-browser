@@ -48,6 +48,17 @@ public final class FeatureTest {
         String media = "#EXTINF:2.5,\n1.ts\n#EXTINF:3,\n2.ts\n#EXT-X-ENDLIST";
         Hls vod = Hls.parse(BASE,"#EXTM3U\n#EXT-X-MAP:URI=\"init.mp4\"\n" + media);
         require(vod.segments.size() == 2 && vod.seconds == 5.5 && vod.init.equals(BASE.resolve("init.mp4")));
+        for (String kind : new String[]{"DRM", "Live", "Byte ranges"}) {
+            String input = kind.equals("DRM") ? "#EXT-X-KEY:METHOD=SAMPLE-AES\n" + media
+                    : kind.equals("Live") ? media.replace("#EXT-X-ENDLIST", "")
+                    : "#EXT-X-BYTERANGE:100\n" + media;
+            try {
+                Hls.parse(BASE, "#EXTM3U\n" + input);
+                throw new AssertionError("Accepted " + kind);
+            } catch (Hls.Unsupported e) {
+                require(e.getMessage().contains(kind));
+            }
+        }
         rejects(media.replace("#EXT-X-ENDLIST",""));
         rejects("#EXT-X-KEY:METHOD=AES-128\n" + media);
         rejects("#EXT-X-BYTERANGE:3\n" + media);

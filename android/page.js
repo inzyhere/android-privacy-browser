@@ -60,11 +60,16 @@ function inspectPage(cosmetic, consent, strict, selectors, weights) {
     }
   }
   const sources = new Set();
+  let protectedMedia = false;
   for (const video of Array.from(document.querySelectorAll('video')).slice(0, 16)) {
-    if (video.mediaKeys || video.srcObject) continue;
+    if (video.mediaKeys) {
+      protectedMedia = true;
+      continue;
+    }
+    if (video.srcObject) continue;
     sources.add(video.currentSrc);
     sources.add(video.src);
     for (const source of video.querySelectorAll('source[src]')) sources.add(source.src);
   }
-  return [...sources].filter(url => url && url.length <= 8192).slice(0, 32);
+  return {protectedMedia, urls: [...sources].filter(url => url && url.length <= 8192).slice(0, 32)};
 }

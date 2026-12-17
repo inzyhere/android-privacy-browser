@@ -28,7 +28,9 @@ function fixture() {
 
 test('Media probing skips protected sources and applies no CSS for a site exception',()=>{
   const f=fixture();
-  assert.deepEqual(Array.from(f.inspect(false,false,false,[],{})),['https://video.example/a.mp4']);
+  const result=f.inspect(false,false,false,[],{});
+  assert.equal(result.protectedMedia, true);
+  assert.deepEqual(Array.from(result.urls),['https://video.example/a.mp4']);
   assert.equal(f.styles.length,0);
 });
 

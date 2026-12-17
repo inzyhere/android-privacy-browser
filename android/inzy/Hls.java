@@ -9,6 +9,10 @@ import java.util.regex.Pattern;
 
 /** Bounded HLS VOD subset. Reject unsupported playlists before requesting any fragments. */
 final class Hls {
+    static final class Unsupported extends IOException {
+        Unsupported(String explanation) { super(explanation); }
+    }
+
     static final int MAX_BYTES = 1024 * 1024;
     private static final Pattern ATTRIBUTE = Pattern.compile(
             "(?:^|,)([A-Z0-9-]+)=(\"[^\"]*\"|[^,]*)");
@@ -23,7 +27,7 @@ final class Hls {
         final long bitsPerSecond;
         Variant(URI url, String attrs) throws IOException {
             this.url = url;
-            if (!attr(attrs, "AUDIO").isEmpty()) throw new IOException("Separate audio tracks");
+            if (!attr(attrs, "AUDIO").isEmpty()) throw new Unsupported("Separate audio renditions cannot be combined with this video.");
             String size = attr(attrs, "RESOLUTION");
             String rate = attr(attrs, "BANDWIDTH");
             String quality = size.matches("[0-9]{1,5}x[0-9]{1,5}")
@@ -67,13 +71,13 @@ final class Hls {
             int colon = s.indexOf(':');
             String value = s.substring(colon + 1);
             if (s.startsWith("#EXT-X-KEY:") || s.startsWith("#EXT-X-SESSION-KEY:")) {
-                if (!"NONE".equals(attr(value, "METHOD"))) throw new IOException("Protected stream");
+                if (!"NONE".equals(attr(value, "METHOD"))) throw new Unsupported("Encrypted or DRM-protected streams cannot be saved.");
             } else if (s.startsWith("#EXT-X-BYTERANGE") || s.startsWith("#EXT-X-DISCONTINUITY")
                     || s.startsWith("#EXT-X-GAP") || s.startsWith("#EXT-X-I-FRAMES-ONLY")) {
-                throw new IOException("Unsupported segment layout");
+                throw new Unsupported("Byte ranges, gaps and discontinuities are unsupported.");
             } else if (s.startsWith("#EXT-X-MAP:")) {
                 if (out.init != null || !out.segments.isEmpty() || value.contains("BYTERANGE=")
-                        || attr(value, "URI").isEmpty()) throw new IOException("Unsupported init");
+                        || attr(value, "URI").isEmpty()) throw new Unsupported("This stream uses an unsupported initialization segment.");
                 out.init = resolve(base, attr(value, "URI"));
             } else if (s.startsWith("#EXT-X-STREAM-INF:")) {
                 if (pending != null || segment) throw new IOException("Missing variant");
@@ -105,7 +109,7 @@ final class Hls {
         if (pending != null || segment || out.variants.isEmpty() == out.segments.isEmpty()) {
             throw new IOException("Incomplete or mixed playlist");
         }
-        if (!out.segments.isEmpty() && !end) throw new IOException("Live video");
+        if (!out.segments.isEmpty() && !end) throw new Unsupported("Live video cannot be saved. Choose a completed recording.");
         return out;
     }
 }
