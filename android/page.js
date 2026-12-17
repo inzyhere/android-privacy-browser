@@ -22,7 +22,9 @@ function inspectPage(cosmetic, consent, strict, selectors, weights) {
       let remaining = 250;
       const inspect = root => {
         if (!remaining || !(root instanceof Element)) return;
-        const candidates = root.querySelectorAll('div[id],div[class],aside[class],ins[class]');
+        const selector = 'div[id],div[class],aside[class],ins[class]';
+        const children = root.querySelectorAll(selector);
+        const candidates = root.matches(selector) ? [root, ...children] : children;
         for (const slot of candidates) {
           if (--remaining <= 0) break;
           if (slot.closest('form,article,main,nav,[role=dialog],[contenteditable]') ||
@@ -33,7 +35,10 @@ function inspectPage(cosmetic, consent, strict, selectors, weights) {
           for (const token of tokens) {
             if (Object.hasOwn(weights, token)) score += weights[token];
           }
-          if (score < 5 || (slot.children.length && !slot.querySelector('iframe'))) continue;
+          if (score < 5) continue;
+          // Keep text and editorial content, even when names and geometry resemble ad slots.
+          if (slot.childNodes.length &&
+              !(slot.childNodes.length === 1 && slot.firstChild.nodeName === 'IFRAME')) continue;
           const {width, height} = slot.getBoundingClientRect();
           if (['300x250','728x90','320x50','160x600','970x250'].includes(width+'x'+height))
             slot.style.setProperty('display', 'none', 'important');

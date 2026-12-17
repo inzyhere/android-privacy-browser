@@ -12,7 +12,7 @@ import tempfile
 import urllib.request
 from xml.etree import ElementTree
 
-from tools import apply_android_history_tiles as history_tiles, apply_top_omnibox, page_tools, search_policy
+from tools import apply_android_history_tiles as history_tiles, apply_top_omnibox, host_rules, page_tools, search_policy
 from tools.configure_arm64 import RELEASE_PACKAGE, TEST_PACKAGE, configure as arm64_profile
 from tools.prepare_upstream import ROOT, checkout, git, load_pin, verify_gitlink
 
@@ -83,6 +83,9 @@ def filters(cache):
         if not file.exists():
             file.write_bytes(data)
         parts.append(data)
+    hosts = (ROOT / "filters/trackers.hosts").read_bytes()
+    require(sha(hosts) == pin["hosts_sha256"], "Wrong hosts SHA-256")
+    parts.append(host_rules.compile_hosts(hosts.decode("ascii")))
     return b"\n".join(parts)
 
 

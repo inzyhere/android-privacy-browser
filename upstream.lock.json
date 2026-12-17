@@ -22,7 +22,8 @@
     "sha256": {
       "easylist": "9a4c4fd5ef13744321a07f67c6166377d6a623492b25c10bf563e1ba30b30d38",
       "easyprivacy": "ece625d72b1c7130aef9eea9e867b46b5b72d98eb9bd801b94674d1343eb5053"
-    }
+    },
+    "hosts_sha256": "9b62d0e0133b862a8a38ad8803a5d60b613cf41ce950bfd30b51a1bd9220fd62"
   },
   "search_data": {
     "commit": "54e52a25f58421c226805a39507a42e2ff364b28",
