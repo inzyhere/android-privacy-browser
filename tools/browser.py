@@ -14,7 +14,8 @@ from xml.etree import ElementTree
 
 from tools import apply_android_history_tiles as history_tiles, apply_top_omnibox, host_rules, page_tools, search_policy
 from tools import audit, native_check
-from tools.configure_arm64 import RELEASE_PACKAGE, TEST_PACKAGE, configure as arm64_profile
+from tools.configure_arm64 import (DEFAULT_ABI, RELEASE_PACKAGE, TARGET_CPUS, TEST_PACKAGE,
+                                   check_target, configure as android_profile)
 from tools.prepare_upstream import ROOT, checkout, git, load_pin, verify_gitlink
 
 LOCK = json.loads((ROOT / "upstream.lock.json").read_text())
@@ -225,7 +226,7 @@ def brand(src, ti):
         file.write_bytes(re.sub(rb'Vanadium(?! Authors)', b'Inzy', data))
 
 
-def configure(src, ti, rules, package=TEST_PACKAGE):
+def configure(src, ti, rules, package=TEST_PACKAGE, abi=DEFAULT_ABI):
     version = ".".join(line.split("=")[1] for line in (src / "chrome/VERSION").read_text().splitlines())
     require(version == LOCK["chromium"]["version"], "Chromium version mismatch")
     history_tiles.apply(src, include_layout=False)
@@ -238,9 +239,9 @@ def configure(src, ti, rules, package=TEST_PACKAGE):
     require(code.count("INZY_FILTER_SHA256") == 1, "Missing filter version placeholder")
     process.write_text(code.replace("INZY_FILTER_SHA256", sha(rules)))
 
-    args = arm64_profile(git(ti, "show", "HEAD:args.gn"), package)
+    args = android_profile(git(ti, "show", "HEAD:args.gn"), package, abi)
     args += "enable_android_secondary_abi = false\n"
-    for flag in ['target_cpu = "arm64"', 'is_desktop_android = true', 'target_os = "android"',
+    for flag in [f'target_cpu = "{TARGET_CPUS[abi]}"', 'is_desktop_android = true', 'target_os = "android"',
                  f'chrome_public_manifest_package = "{package}"', 'enable_reporting = false']:
         require(flag in args.splitlines(), f"Missing GN argument {flag}")
     out = src / "out/Inzy"
@@ -390,8 +391,9 @@ def validate(src):
         ElementTree.parse(src / "chrome/android" / file)
 
 
-def build(work, jobs, package=TEST_PACKAGE, *, install_deps=True):
+def build(work, jobs, package=TEST_PACKAGE, *, install_deps=True, abi=DEFAULT_ABI):
     """Start only in a new directory. Never reset or clean an existing source tree."""
+    check_target(abi, package)
     work = work.resolve()
     require(not work.is_relative_to(ROOT), "Choose a build directory outside the repository")
     require(not work.exists(), "Choose a new build directory")
@@ -430,7 +432,7 @@ def build(work, jobs, package=TEST_PACKAGE, *, install_deps=True):
     require(git(regional, "rev-parse", "HEAD") == dependency(src, search_policy.DATA),
             "Wrong regional search data revision")
     search_policy.check(LOCK["search_data"], dependency(src, search_policy.DATA), checkout=regional)
-    configure(src, ti, rules, package)
+    configure(src, ti, rules, package, abi)
     if install_deps:
         subprocess.run(["build/install-build-deps.sh", "--android", "--no-prompt"],
                        cwd=src, env=env, check=True)
@@ -439,7 +441,7 @@ def build(work, jobs, package=TEST_PACKAGE, *, install_deps=True):
     subprocess.run(["autoninja", "-C", "out/Inzy", "-j", str(jobs), "chrome_public_apk"],
                    cwd=src, env=env, check=True)
     apk = src / "out/Inzy/apks/ChromePublic.apk"
-    verify_apk(apk)
+    verify_apk(apk, abi)
     sdk_tools = src / "third_party/android_sdk/public/build-tools/37.0.0"
     env["JAVA_HOME"] = str(src / "third_party/jdk/current")
     subprocess.run([sdk_tools / "apksigner", "verify", apk], env=env, check=True)
@@ -451,12 +453,12 @@ def build(work, jobs, package=TEST_PACKAGE, *, install_deps=True):
 
         candidate = apk.with_name("Inzy-unsigned.apk")
         unsigned(apk, candidate, sdk_tools, env)
-        verify_apk(candidate)
+        verify_apk(candidate, abi)
         apk = candidate
     print(f"Built {package} for verification: {apk}")
 
 
-def verify_apk(apk):
+def verify_apk(apk, abi=DEFAULT_ABI):
     from zipfile import ZIP_STORED, ZipFile
 
     with ZipFile(apk) as archive:
@@ -465,8 +467,11 @@ def verify_apk(apk):
         asset = archive.getinfo("assets/unindexed_ruleset")
         require(asset.file_size > 0 and asset.compress_type == ZIP_STORED,
                 "Missing or compressed filter asset")
-        require(any(n.startswith("lib/arm64-v8a/") and n.endswith(".so") for n in archive.namelist()),
-                "Missing ARM64 libraries")
+        check_target(abi, TEST_PACKAGE)
+        abis = {n.split("/")[1] for n in archive.namelist()
+                if n.startswith("lib/") and n.endswith(".so")}
+        label = "ARM64" if abi == DEFAULT_ABI else abi
+        require(abis == {abi}, f"Expected only {label} libraries, found {sorted(abis)}")
         require(archive.testzip() is None, "Corrupt APK")
 
 
@@ -477,8 +482,10 @@ def main():
     checker.add_argument("--native", action="store_true", help="Compile and run selected C++ functions")
     checker.add_argument("--java", action="store_true", help="Also parse changed Java with tree-sitter")
     checker.add_argument("--resources", action="store_true", help="Compile Android settings XML with aapt2")
-    builder = commands.add_parser("build", help="Build an ARM64 APK on a Chromium builder")
+    builder = commands.add_parser("build", help="Build a single-ABI APK on a Chromium builder")
     builder.add_argument("work", type=Path, help="A new directory outside the repository")
+    builder.add_argument("--abi", choices=tuple(TARGET_CPUS), default=DEFAULT_ABI,
+                         help="ARM64 by default. Other Android targets are experimental test builds.")
     builder.add_argument("--jobs", type=int, default=4)
     builder.add_argument("--deps-installed", action="store_true",
                          help="Use a provisioned Android builder without running the system installer")
@@ -491,7 +498,7 @@ def main():
     else:
         require(args.jobs > 0, "Jobs must be positive")
         build(args.work, args.jobs, RELEASE_PACKAGE if args.release_candidate else TEST_PACKAGE,
-              install_deps=not args.deps_installed)
+              install_deps=not args.deps_installed, abi=args.abi)
 
 
 if __name__ == "__main__":

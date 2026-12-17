@@ -39,6 +39,12 @@ python3 -m tools.configure_arm64 "$HOME/inzy-upstream"
 
 Do not run Titanium’s release script on this tree. Its extension download, external installation exceptions and release signing are separate from Inzy. The Inzy source check uses GitHub mirrors. Full builds additionally need Google source hosts, CIPD, Google Storage, Google downloads and Ubuntu package mirrors. A failed build leaves the checkout for diagnosis. After fixing a compile failure, use the same checkout’s depot_tools and rerun the failing command, or start a clean build in a different directory.
 
+## Experimental Android architectures
+
+ARM64 remains the default for Buildkite, GitHub Actions and the command line. Select one target per fresh checkout. The trusted Actions job also accepts `armeabi-v7a` or `x86_64` in the ABI selector when `release_candidate` is off. Locally use `python3 -m tools.browser build "$HOME/inzy-x64" --abi x86_64 --jobs 4` or select `--abi armeabi-v7a` with a different build directory.
+
+These test profiles use Chromium’s Android `arm` and `x64` targets. Host tests verify generated GN configuration and that the APK contains the requested ABI only. Full toolchain, extension, PGO, native library and device compatibility still need verification. The signing workflow only accepts ARM64.
+
 ## Android acceptance checks
 
 1. Use a dedicated ARM64 test device with USB debugging authorized. Run `adb install -r "$HOME/inzy-build/src/out/Inzy/apks/ChromePublic.apk"`. Verify Inzy launches separately from other browsers, has an empty extension list and offers no account prompt. Check the address bar position at the top after restarting. Check the new tab page has no logo, second search field or shortcuts before visiting sites. Confirm two rows of four sites after visiting eight domains. Check System, Light, Dark and optional website darkening under Settings → Appearance → Theme.

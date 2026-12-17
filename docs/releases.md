@@ -9,7 +9,7 @@ Development takes place in a private repository. The [Buildkite test job](arm64-
 5. In the public release repository manually dispatch **Sign reviewed ARM64 candidate** from the protected default branch. Enter the run ID, candidate SHA-256 and tag. The job verifies provenance, package and ABI, signs, checks the certificate and generates a new APK checksum. A separate job stages a **draft** GitHub release. Tagging alone does not publish.
 6. Test a clean install and an upgrade from the previous release with the same signer. Check data retention, notifications, extensions, security fixes, privacy behavior, version code progression and licenses. Attach required notices, corresponding source and verification instructions before publishing. Do not claim reproducibility until independent clean builds agree.
 
-A future public GitHub release can be tracked with Obtainium. Verify the source repository and certificate independently before the first install. The proposed source-available restrictions exclude conventional F-Droid and IzzyOnDroid distribution. Neither submission is planned. Only ARM64 is targeted. A standard free hosted GitHub runner is insufficient for the full Chromium checkout and compile.
+A future public GitHub release can be tracked with Obtainium. Verify the source repository and certificate independently before the first install. The proposed source-available restrictions exclude conventional F-Droid and IzzyOnDroid distribution. Neither submission is planned. Only ARM64 is eligible for release. ARMv7 and x86-64 profiles are for experimental test builds. A standard free hosted GitHub runner is insufficient for the full Chromium checkout and compile.
 
 ## Source handoff and documentation
 

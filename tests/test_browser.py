@@ -70,3 +70,15 @@ class BrowserTests(unittest.TestCase):
             archive.writestr("assets/extra.crx", b"")
         with self.assertRaisesRegex(ValueError, "bundled CRX"):
             browser.verify_apk(apk)
+
+    def test_abi_validation_rejects_mixed_and_wrong_targets(self):
+        apk = self.path / "test.apk"
+        for abi in ("armeabi-v7a", "arm64-v8a", "x86_64"):
+            with ZipFile(apk, "w") as archive:
+                archive.writestr("assets/unindexed_ruleset", b"rules")
+                archive.writestr(f"lib/{abi}/libtest.so", b"test")
+            browser.verify_apk(apk, abi)
+            with ZipFile(apk, "a") as archive:
+                archive.writestr("lib/x86/libother.so", b"other")
+            with self.assertRaisesRegex(ValueError, "Expected only"):
+                browser.verify_apk(apk, abi)

@@ -12,7 +12,19 @@ RELEASE_PACKAGE = "com.inzyhere.privacybrowser"
 TEST_PACKAGE = RELEASE_PACKAGE + ".testbuild"
 
 
-def configure(source, package=TEST_PACKAGE):
+DEFAULT_ABI = "arm64-v8a"
+TARGET_CPUS = {DEFAULT_ABI: "arm64", "armeabi-v7a": "arm", "x86_64": "x64"}
+
+
+def check_target(abi, package):
+    if abi not in TARGET_CPUS:
+        raise ValueError("Unsupported Android ABI")
+    if package == RELEASE_PACKAGE and abi != DEFAULT_ABI:
+        raise ValueError("Only ARM64 is eligible for release signing")
+
+
+def configure(source, package=TEST_PACKAGE, abi=DEFAULT_ABI):
+    check_target(abi, package)
     if package not in (TEST_PACKAGE, RELEASE_PACKAGE):
         raise ValueError("Unexpected package")
     lines = source.splitlines(keepends=True)
@@ -37,7 +49,7 @@ def configure(source, package=TEST_PACKAGE):
             raise ValueError(f"Unexpected upstream GN setting: {key}")
 
     for key, value in {
-        "target_cpu": '"arm64"',
+        "target_cpu": f'"{TARGET_CPUS[abi]}"',
         "chrome_public_manifest_package": f'"{package}"',
     }.items():
         lines[settings[key]] = f"{key} = {value}\n"
