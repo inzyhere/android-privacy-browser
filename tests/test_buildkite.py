@@ -26,8 +26,12 @@ class BuildkiteTests(unittest.TestCase):
 if [[ "$*" == "-m unittest discover -s tests -q" || "$1" == tools/check_build_host.py ]]; then
     exit 0
 fi
-[[ "$1 $2 $3" == "-m tools.browser build" && "$5 $6 $7" == "--deps-installed --jobs 2" ]]
-[[ ! -e "$4" && "$#" == 7 ]]
+[[ "$1 $2 $3" == "-m tools.browser build" && ! -e "$4" ]]
+if [[ "${INZY_INSTALL_DEPS:-0}" == 1 ]]; then
+    [[ "$5 $6" == "--jobs 2" && "$#" == 6 && "$DEBIAN_FRONTEND" == noninteractive ]]
+else
+    [[ "$5 $6 $7" == "--deps-installed --jobs 2" && "$#" == 7 ]]
+fi
 if [[ "${FAIL_COMPILE:-}" == yes ]]; then exit 3; fi
 mkdir -p "$4/src/out/Inzy/apks"
 printf test > "$4/src/out/Inzy/apks/ChromePublic.apk"
@@ -55,8 +59,14 @@ tr ';' '\\n' <<< "$3" > uploaded
         subprocess.run(["sha256sum", "--check", "SHA256SUMS"], cwd=files[0].parent,
                        check=True, capture_output=True)
 
+    def test_ephemeral_worker_can_opt_in_to_pinned_dependency_installer(self):
+        result = self.invoke(INZY_INSTALL_DEPS="1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.work / "uploaded").exists())
+
     def test_no_artifacts_for_wrong_commit_invalid_jobs_or_failed_build(self):
-        for args in ({"BUILDKITE_COMMIT": "b" * 40}, {"INZY_JOBS": "0"}, {"FAIL_COMPILE": "yes"}):
+        for args in ({"BUILDKITE_COMMIT": "b" * 40}, {"INZY_JOBS": "0"}, {"INZY_INSTALL_DEPS": "yes"},
+                     {"FAIL_COMPILE": "yes"}):
             with self.subTest(args=args):
                 self.assertNotEqual(self.invoke(**args).returncode, 0)
                 self.assertFalse((self.work / "uploaded").exists())
