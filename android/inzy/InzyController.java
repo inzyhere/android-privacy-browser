@@ -1,5 +1,7 @@
 package org.chromium.chrome.browser.inzy;
 
+import static org.chromium.chrome.browser.inzy.InzySettings.OPTIONS;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -45,11 +47,9 @@ public final class InzyController {
         void clearSession();
     }
 
-    private static final String PREFS = "inzy.profile";
     private static final int READ = Intent.FLAG_GRANT_READ_URI_PERMISSION;
     private static final int WRITE = Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
     private static final int PERSIST = Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION;
-    private static final String[] OPTIONS = {"cosmetic", "consent", "strict", "clean"};
     private final Activity activity;
     private final Host host;
     private final int videoId;
@@ -68,11 +68,11 @@ public final class InzyController {
         this.activity = activity;
         this.videoId = videoId;
         this.host = host;
-        prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        prefs = InzySettings.profile(activity);
     }
 
     public static boolean cleanLinks(Context context) {
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("clean", true);
+        return InzySettings.profile(context).getBoolean("clean", true);
     }
 
     private boolean live() {
@@ -255,28 +255,7 @@ public final class InzyController {
     }
 
     private void privacy() {
-        choose("Privacy protections", List.of("Standard", "Strict · experimental local classifier",
-                "Custom"), i -> {
-            boolean[] values = {true, false, i == 1, true};
-            if (i == 2) {
-                for (int n = 0; n < values.length; n++) {
-                    values[n] = prefs.getBoolean(OPTIONS[n], n == 0 || n == 3);
-                }
-                String[] labels = {"Hide known ad elements", "Hide some consent overlays",
-                        "Classify ad slots locally", "Remove tracking parameters"};
-                show(new AlertDialog.Builder(activity).setTitle("Custom protection")
-                        .setMultiChoiceItems(labels, values, (d, index, selected) -> values[index] = selected)
-                        .setPositiveButton("Apply", (d, which) -> apply(values))
-                        .setNegativeButton("Cancel", null), false);
-            } else apply(values);
-        });
-    }
-
-    private void apply(boolean[] values) {
-        SharedPreferences.Editor edit = prefs.edit();
-        for (int i = 0; i < OPTIONS.length; ++i) edit.putBoolean(OPTIONS[i], values[i]);
-        edit.apply();
-        host.reload();
+        InzySettings.protections(activity, host::reload);
     }
 
     private void pick(Intent intent, Consumer<Uri> callback) {

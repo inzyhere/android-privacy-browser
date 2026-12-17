@@ -133,7 +133,7 @@ def apply(path, patches):
         subprocess.run(["git", "apply", "--whitespace=nowarn", patch], cwd=path, check=True)
 
 
-def check(cache, ti, rules, syntax=False):
+def check(cache, ti, rules, syntax=False, resources=False):
     patches = series(ti)
     with tempfile.TemporaryDirectory(dir=cache) as temp:
         src = Path(temp) / "src"
@@ -147,6 +147,8 @@ def check(cache, ti, rules, syntax=False):
         configure(src, ti, rules)
         if syntax:
             check_java(src)
+        if resources:
+            compile_settings(src)
         print("Source check passed. Search data patches, GN, APK and device checks require a full build.")
 
 
@@ -224,10 +226,79 @@ def configure(src, ti, rules, package=TEST_PACKAGE):
     validate(src)
 
 
+SETTINGS = {
+    "chrome/android/java/res/xml/main_preferences.xml": {
+        "search_engine", "address_bar", "privacy", "inzy_safety", "default_browser",
+        "autofill_and_passwords", "inzy_protection", "tabs", "homepage", "notifications",
+        "appearance", "inzy_gemini", "accessibility", "content_settings", "languages",
+        "downloads", "developer", "about_chrome",
+    },
+    "chrome/android/java/res/xml/developer_preferences.xml": {"tracing", "inzy_inspect"},
+    "chrome/browser/autofill/android/java/res/xml/autofill_and_passwords_preferences.xml": {
+        "autofill_and_passwords_gpm", "autofill_and_passwords_payments",
+        "autofill_and_passwords_addresses", "inzy_google_passwords", "inzy_google_autofill",
+        "inzy_providers",
+    },
+}
+
+
+def validate_preferences(path, expected):
+    android = "{http://schemas.android.com/apk/res/android}"
+    rows = {}
+    for pref in ElementTree.parse(path).iter():
+        key = pref.get(android + "key")
+        if key:
+            require(key not in rows, f"Duplicate setting {key} in {path}")
+            rows[key] = pref
+    require(expected <= rows.keys(), f"Missing settings in {path}: {expected - rows.keys()}")
+    if "inzy_inspect" in rows:
+        switch = rows["inzy_inspect"]
+        require(switch.tag.endswith(".ChromeSwitchPreference")
+                and switch.get(android + "persistent") == "false"
+                and switch.get(android + "defaultValue", "false") == "false",
+                "DevTools must be controlled by the explicit opt-in switch")
+
+
+def compile_settings(src):
+    binary = os.environ.get("AAPT2")
+    if not binary:
+        candidates = (Path(os.environ.get("ANDROID_HOME", "/nonexistent")) / "build-tools").glob("*/aapt2")
+        binary = next(iter(sorted(candidates, reverse=True)), None)
+    require(binary, "Set AAPT2 or install Android SDK Build Tools under ANDROID_HOME")
+    files = [*SETTINGS, "chrome/android/java/res/values/ids.xml"]
+    with tempfile.TemporaryDirectory() as dest:
+        subprocess.run([binary, "compile", *(src / name for name in files), "-o", dest], check=True)
+        require(len(list(Path(dest).glob("*.flat"))) == len(files), "Missing compiled resources")
+    print(f"Compiled {len(files)} Android resource files")
+
+
 def validate(src):
+    for path, keys in SETTINGS.items():
+        validate_preferences(src / path, keys)
+    android_java = "chrome/android/java/src/org/chromium/chrome/browser/"
+    devtools = ("chrome/browser/devtools/android/java/src/org/chromium/chrome/browser/"
+                "devtools/DevToolsWindowAndroid.java")
     # Keep these checks against the resulting sources, including unpatched
     # upstream code that our additions depend on.
     for name, anchor in [
+        ("components/browser_ui/accessibility/android/java/src/org/chromium/components/"
+         "browser_ui/accessibility/PageZoomUtils.java", "PAGE_ZOOM_ALWAYS_SHOW_MENU_ITEM, true"),
+        ("content/public/common/content_features.cc",
+         "kAndroidDevToolsFrontend, base::FEATURE_ENABLED_BY_DEFAULT"),
+        ("components/autofill/core/common/autofill_prefs.cc",
+         "RegisterBooleanPref(kAutofillUsingPlatformAutofill, true)"),
+        ("chrome/browser/flags/android/chrome_feature_list.cc",
+         "kSettingsSearchCollapsibleSearchBox, base::FEATURE_ENABLED_BY_DEFAULT"),
+        ("chrome/browser/flags/android/chrome_feature_list.cc",
+         "kUseWebUiNtpAndroid, base::FEATURE_DISABLED_BY_DEFAULT"),
+        (android_java + "settings/MainSettings.java", "InzySettings.safety("),
+        (android_java + "autofill/settings/AutofillAndPasswordsFragment.java", "InzySettings.passwords("),
+        (android_java + "tracing/settings/DeveloperSettings.java", 'profile.getBoolean("inspect", false)'),
+        (android_java + "tabbed_mode/TabbedAppMenuPropertiesDelegate.java",
+         "inzyPageItem(tab, url, R.id.dev_tools_inspect"),
+        (devtools, '.getBoolean("inspect", false)'),
+        (devtools, 'webContents.isDestroyed() || profile.isOffTheRecord()'),
+        (devtools, 'DevToolsWindowAndroidJni.get().isDevToolsAllowedFor(profile, webContents)'),
         ("components/content_settings/core/browser/cookie_settings.cc",
          "CookieControlsMode::kBlockThirdParty"),
         ("chrome/browser/ui/browser_ui_prefs.cc", "blink::kWebRTCIPHandlingDisableNonProxiedUdp"),
@@ -344,6 +415,7 @@ def main():
     commands = parser.add_subparsers(dest="action", required=True)
     checker = commands.add_parser("check", help="Exercise pinned Chromium and V8 patches without compiling")
     checker.add_argument("--java", action="store_true", help="Also parse changed Java with tree-sitter")
+    checker.add_argument("--resources", action="store_true", help="Compile Android settings XML with aapt2")
     builder = commands.add_parser("build", help="Build an ARM64 APK on a Chromium builder")
     builder.add_argument("work", type=Path, help="A new directory outside the repository")
     builder.add_argument("--jobs", type=int, default=4)
@@ -352,7 +424,7 @@ def main():
     args = parser.parse_args()
     if args.action == "check":
         CACHE.mkdir(parents=True, exist_ok=True)
-        check(CACHE, upstream(CACHE), filters(CACHE), args.java)
+        check(CACHE, upstream(CACHE), filters(CACHE), args.java, args.resources)
     else:
         require(args.jobs > 0, "Jobs must be positive")
         build(args.work, args.jobs, RELEASE_PACKAGE if args.release_candidate else TEST_PACKAGE)
