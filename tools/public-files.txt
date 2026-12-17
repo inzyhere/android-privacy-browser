@@ -62,6 +62,7 @@ patches/08-media-lifecycle.patch
 patches/09-quiet-home.patch
 patches/10-end-private-session.patch
 patches/11-quick-clear.patch
+patches/12-default-browser.patch
 tests/device/2x2.gif
 tests/device/ad728.png
 tests/device/control.png

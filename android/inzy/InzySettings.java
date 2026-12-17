@@ -3,6 +3,7 @@ package org.chromium.chrome.browser.inzy;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.KeyguardManager;
+import android.app.role.RoleManager;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -77,6 +78,43 @@ public final class InzySettings {
         } catch (ActivityNotFoundException | SecurityException unavailable) {
             return false;
         }
+    }
+
+    public static boolean isDefaultBrowser(Activity activity) {
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                RoleManager roles = activity.getSystemService(RoleManager.class);
+                if (roles != null && roles.isRoleAvailable(RoleManager.ROLE_BROWSER)) {
+                    return roles.isRoleHeld(RoleManager.ROLE_BROWSER);
+                }
+            }
+            Intent link = new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.invalid/"))
+                    .addCategory(Intent.CATEGORY_BROWSABLE);
+            android.content.ComponentName handler = link.resolveActivity(activity.getPackageManager());
+            return handler != null && activity.getPackageName().equals(handler.getPackageName());
+        } catch (SecurityException unavailable) {
+            return false;
+        }
+    }
+
+    public static boolean requestDefaultBrowser(Activity activity) {
+        if (Build.VERSION.SDK_INT >= 29) {
+            try {
+                RoleManager roles = activity.getSystemService(RoleManager.class);
+                if (roles != null && roles.isRoleAvailable(RoleManager.ROLE_BROWSER)
+                        && !roles.isRoleHeld(RoleManager.ROLE_BROWSER)
+                        && launch(activity, roles.createRequestRoleIntent(RoleManager.ROLE_BROWSER))) {
+                    return true;
+                }
+            } catch (SecurityException unavailable) {
+                // Some managed devices only expose the system settings screen.
+            }
+        }
+        if (!launch(activity, new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+                && !launch(activity, new Intent(Settings.ACTION_SETTINGS))) {
+            Toast.makeText(activity, "Default app settings unavailable", Toast.LENGTH_LONG).show();
+        }
+        return true;
     }
 
     private static boolean web(Activity activity, String url) {

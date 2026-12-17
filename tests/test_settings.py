@@ -48,3 +48,13 @@ class SettingsTests(unittest.TestCase):
             self.assertIn(guard, front)
         self.assertEqual(method.count("TimePeriod.LAST_15_MINUTES"), 2)
         self.assertNotIn("TimePeriod.ALL_TIME", method)
+
+    def test_default_browser_uses_system_choice_and_refreshes(self):
+        root = Path(__file__).resolve().parents[1]
+        code = (root / "android/inzy/InzySettings.java").read_text()
+        patch = (root / "patches/12-default-browser.patch").read_text()
+        self.assertIn("roles.createRequestRoleIntent(RoleManager.ROLE_BROWSER)", code)
+        self.assertIn("!roles.isRoleHeld(RoleManager.ROLE_BROWSER)", code)
+        self.assertIn("Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS", code)
+        self.assertIn("public void onResume()", patch)
+        self.assertIn("InzySettings.requestDefaultBrowser(activity)", patch)
