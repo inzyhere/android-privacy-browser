@@ -18,9 +18,27 @@ final class MediaFetch {
     interface Progress { void update(int percent); }
 
     static String format(String address) {
+        return format(address, "");
+    }
+
+    // A signed CDN URL can point at a video without having a filename or extension.
+    static String format(String address, String mime) {
         if (address == null || address.length() > 8192 || Navigation.origin(address).isEmpty()) return "";
         URI uri = URI.create(address);
         if (uri.getFragment() != null || (uri.getPort() != -1 && uri.getPort() != 443)) return "";
+        if (mime != null && !mime.isEmpty()) {
+            switch (mime.split(";", 2)[0].trim().toLowerCase(Locale.ROOT)) {
+                case "video/mp4": return "mp4";
+                case "video/webm": return "webm";
+                case "video/x-matroska":
+                case "video/matroska": return "mkv";
+                case "application/vnd.apple.mpegurl":
+                case "application/x-mpegurl":
+                case "audio/x-mpegurl":
+                case "audio/mpegurl": return "m3u8";
+                default: return "";
+            }
+        }
         String path = uri.getPath().toLowerCase(Locale.ROOT);
         for (String type : new String[]{"mp4", "webm", "mkv", "m3u8"}) {
             if (path.endsWith("." + type)) return type;

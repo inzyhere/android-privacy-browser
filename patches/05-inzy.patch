@@ -175,8 +175,8 @@ index d2fe70c..318a17c 100644
          mNavigationFinishedObserver =
                  new TabModelSelectorTabObserver(mTabModelSelector) {
 +                    @Override
-+                    public void onInzyMedia(Tab tab, String url) {
-+                        inzy().candidate(tab, url);
++                    public void onInzyMedia(Tab tab, String url, String mime) {
++                        inzy().candidate(tab, url, mime);
 +                    }
 +
 +                    @Override
@@ -306,8 +306,8 @@ index 31f8c30..5772c77 100644
      }
  
 +    @CalledByNative
-+    private void onInzyMedia(@JniType("std::string") String url) {
-+        for (TabObserver observer : mObservers) observer.onInzyMedia(this, url);
++    private void onInzyMedia(@JniType("std::string") String url, @JniType("std::string") String mime) {
++        for (TabObserver observer : mObservers) observer.onInzyMedia(this, url, mime);
 +    }
 +
      @CalledByNative
@@ -398,13 +398,13 @@ index 5f19f60..0e43654 100644
 +    const auto mime = base::ToLowerASCII(info.mime_type);
 +    if (!base::StartsWith(mime, "video/") &&
 +        mime != "application/vnd.apple.mpegurl" &&
-+        mime != "application/x-mpegurl" && mime != "audio/mpegurl") {
++        mime != "application/x-mpegurl" && mime != "audio/mpegurl" && mime != "audio/x-mpegurl") {
 +      return;
 +    }
 +    JNIEnv* env = AttachCurrentThread();
 +    auto peer = tab_->GetJavaObject(env);
 +    if (!peer.is_null()) {
-+      Java_TabImpl_onInzyMedia(env, peer, info.final_url.spec());
++      Java_TabImpl_onInzyMedia(env, peer, info.final_url.spec(), mime);
 +    }
 +  }
 +
@@ -454,7 +454,7 @@ index 2e4b304..ca9fa48 100644
       */
      default void onPageLoadFinished(Tab tab, GURL url) {}
  
-+    default void onInzyMedia(Tab tab, String url) {}
++    default void onInzyMedia(Tab tab, String url, String mime) {}
 +
      /**
       * Called when a tab has failed loading a page.

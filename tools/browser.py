@@ -336,7 +336,7 @@ def validate(src):
          "DEFAULT_METRICS_AND_CRASH_REPORTING = false"),
         ("chrome/browser/chrome_browser_main.cc", "g_browser_process->subresource_filter_ruleset_service();"),
         ("chrome/android/BUILD.gn", "//third_party/androidx:exoplayer_java"),
-        ("chrome/browser/android/tab_android.cc", "Java_TabImpl_onInzyMedia"),
+        ("chrome/browser/android/tab_android.cc", "Java_TabImpl_onInzyMedia(env, peer, info.final_url.spec(), mime)"),
         ("chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java",
          "@CalledByNative\n    @Deprecated\n    @Override\n    public boolean isIncognito()"),
         ("components/omnibox/common/omnibox_features.cc",
