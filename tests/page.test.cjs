@@ -105,3 +105,33 @@ test('Media protection still detects keys beyond the source limit',()=>{
   f.videos.unshift(...Array(35).fill(f.videos[0]));
   assert.equal(f.inspect(false,false,false,[],{}).protectedMedia,true);
 });
+
+test('Device probe touches only its own markers and reports blocked storage',()=>{
+  const html=fs.readFileSync('tests/device/tools.html','utf8');
+  const probe=html.split('<script id="profile-probe">')[1].split('</script>')[0];
+  const values=new Map([['other','unrelated']]);
+  const elements={}, cookies=new Map([['other','unrelated']]);
+  const document={
+    getElementById:id=>elements[id]??={},
+    get cookie(){return Array.from(cookies,([k,v])=>k+'='+v).join('; ');},
+    set cookie(line){
+      const [key,value]=line.split(';')[0].split('=');
+      if (line.includes('Max-Age=0')) cookies.delete(key);
+      else cookies.set(key,value);
+    }
+  };
+  const localStorage={getItem:key=>values.get(key),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+  vm.runInNewContext(probe,{document,localStorage,window:{addEventListener(){}}});
+  assert.equal(elements.cookie.textContent,'Empty');
+  for (const kind of ['regular','private','reset']) {
+    elements[kind].onclick();
+    const expected=kind==='reset'?'Empty':kind;
+    assert.equal(elements.cookie.textContent,expected);
+    assert.equal(elements.storage.textContent,expected);
+  }
+  assert.deepEqual([...cookies],[['other','unrelated']]);
+  assert.deepEqual([...values],[['other','unrelated']]);
+  localStorage.getItem=()=>{throw new Error('disabled');};
+  elements.reset.onclick();
+  assert.equal(elements.storage.textContent,'Unavailable');
+});

@@ -20,7 +20,20 @@
     <dt>Memory estimate</dt><dd id="memory"></dd>
     <dt>Unmasked WebGL renderer extension</dt><dd id="renderer"></dd>
   </dl>
-  <p>Values stay on this page. No reports are sent.</p>
+  <h2>Profile isolation</h2>
+  <p>Use a test profile. Set the regular marker here, then open this address in a new
+    private tab. Both fields should be empty there. Set the private marker and close
+    every private tab. A fresh private tab should start empty again.</p>
+  <dl aria-live="polite">
+    <dt>Test cookie</dt><dd id="cookie"></dd>
+    <dt>Local storage marker</dt><dd id="storage"></dd>
+  </dl>
+  <button id="regular">Set regular marker</button>
+  <button id="private">Set private marker</button>
+  <button id="reset">Remove test markers</button>
+  <p>Only synthetic labels are stored. Cookies are limited to this test page and
+    expire in 15 minutes. Remove the local storage marker after testing.
+    No reports are sent.</p>
 </main>
 <script>
 const target = document.getElementById('inspect-target');
@@ -34,5 +47,37 @@ document.getElementById('memory').textContent = navigator.deviceMemory ? navigat
 const gl = document.createElement('canvas').getContext('webgl');
 document.getElementById('renderer').textContent = !gl ? 'WebGL unavailable' :
   gl.getExtension('WEBGL_debug_renderer_info') ? 'Exposed' : 'Hidden';
+</script>
+<script id="profile-probe">
+const key = 'inzy_isolation_probe';
+function label(value) {
+  if (value === 'regular' || value === 'private') return value;
+  return value == null ? 'Empty' : 'Unexpected marker';
+}
+function report() {
+  const cookie = document.getElementById('cookie');
+  const storage = document.getElementById('storage');
+  try {
+    const pair = document.cookie.split('; ').find(entry => entry.startsWith(key+'='));
+    cookie.textContent = label(pair?.slice(key.length+1));
+  } catch { cookie.textContent = 'Unavailable'; }
+  try { storage.textContent = label(localStorage.getItem(key)); }
+  catch { storage.textContent = 'Unavailable'; }
+}
+function mark(value) {
+  try {
+    document.cookie = key + '=' + value + '; Path=/tools.html; SameSite=Strict; Max-Age=' + (value ? 900 : 0);
+  } catch {}
+  try {
+    if (value) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
+  } catch {}
+  report();
+}
+for (const kind of ['regular','private','reset']) {
+  document.getElementById(kind).onclick = () => mark(kind === 'reset' ? '' : kind);
+}
+window.addEventListener('pageshow', report);
+report();
 </script>
 </html>
