@@ -6,10 +6,33 @@ ANCHOR = "    for (const auto& tile : tiles) {\n      suggestions.push_back(Java
 REPLACEMENT = "    for (const auto& tile : tiles) {\n      if (suggestions.size() >= 8u) {\n        break;\n      }\n      // Keep native suggestions backed by a real HTTP(S) visit. Top Sites\n      // also uses TOP_SITES for prepopulated entries, which have no visits.\n      if (tile.source != TileSource::TOP_SITES || tile.visit_count <= 0 ||\n          !tile.url.SchemeIsHTTPOrHTTPS()) {\n        continue;\n      }\n      suggestions.push_back(Java_MostVisitedSitesBridge_makeSiteSuggestion(\n"
 
 TOP_SITES = Path("components/history/core/browser/top_sites_impl.cc")
-TOP_SITES_ANCHOR = "  if (!base::FeatureList::IsEnabled(kOrganicRepeatableQueries)) {"
-TOP_SITES_REPLACEMENT = """  // Keep this Android grid for visited sites, not repeated search terms.
-  if (BUILDFLAG(IS_ANDROID) ||
-      !base::FeatureList::IsEnabled(kOrganicRepeatableQueries)) {"""
+TOP_SITES_ANCHOR = """  // Request the most repeated queries if the corresponding feature is enabled
+  // and the default search provider is available.
+  if (!base::FeatureList::IsEnabled(kOrganicRepeatableQueries)) {
+    request->queries = KeywordSearchTermVisitList();
+    return;
+  }
+
+  const auto* default_provider =
+      template_url_service_->GetDefaultSearchProvider();
+  if (!default_provider) {
+    request->queries = KeywordSearchTermVisitList();
+    return;
+  }
+
+  history_service_->QueryMostRepeatedQueriesForKeyword(
+      default_provider->id(), num_results_to_request_from_history(),
+      base::BindOnce(&TopSitesImpl::OnGotMostRepeatedQueriesFromHistory,
+                     base::Unretained(this), request),
+      &cancelable_task_tracker_);"""
+TOP_SITES_REPLACEMENT = (
+    "#if BUILDFLAG(IS_ANDROID)\n"
+    "  // Keep the Android grid for visited sites, not repeated search terms.\n"
+    "  request->queries = KeywordSearchTermVisitList();\n"
+    "#else\n"
+    + TOP_SITES_ANCHOR
+    + "\n#endif"
+)
 
 NTP_UTILS = Path(
     "chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageUtils.java"
