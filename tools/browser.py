@@ -13,6 +13,7 @@ import urllib.request
 from xml.etree import ElementTree
 
 from tools import apply_android_history_tiles as history_tiles, apply_top_omnibox, host_rules, page_tools, search_policy
+from tools import audit, native_check
 from tools.configure_arm64 import RELEASE_PACKAGE, TEST_PACKAGE, configure as arm64_profile
 from tools.prepare_upstream import ROOT, checkout, git, load_pin, verify_gitlink
 
@@ -23,19 +24,24 @@ CACHE = Path.home() / ".cache" / "privacy-browser"
 # and the separate config APK's index cleanup and regional rule payloads.
 # 0124 changes the default provider. Retain Chromium’s Google fallback instead.
 SKIP = {43, 61, 106, 116, 122, 124, 125, 128, 157, 173, 197, 199, 207, 230, 242, 282}
+EXTENSION_PROMPT = "chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionInstallDialogBridge.java"
+MENU_DELEGATE = "chrome/android/java/src/org/chromium/chrome/browser/app/appmenu/AppMenuPropertiesDelegateImpl.java"
+NEW_TAB_LAYOUT = "chrome/android/java/res/layout/new_tab_page_layout.xml"
+APPEARANCE_SETTINGS = "chrome/android/java/res/xml/appearance_preferences.xml"
+NIGHT_MODE = "chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/NightModeUtils.java"
+ADDRESS_BAR = "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/settings/AddressBarPreference.java"
 EXTRA = [
+    "LICENSE",
     "chrome/VERSION",
     "DEPS",
-    "chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/"
-    "ui/extensions/ExtensionInstallDialogBridge.java",
-    "chrome/android/java/src/org/chromium/chrome/browser/app/appmenu/"
-    "AppMenuPropertiesDelegateImpl.java",
+    EXTENSION_PROMPT,
+    MENU_DELEGATE,
     "chrome/browser/chrome_browser_main.cc",
     "extensions/common/api/webstore_private.json",
-    "chrome/android/java/res/layout/new_tab_page_layout.xml",
-    "chrome/android/java/res/xml/appearance_preferences.xml",
-    "chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/NightModeUtils.java",
-    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/settings/AddressBarPreference.java",
+    NEW_TAB_LAYOUT,
+    APPEARANCE_SETTINGS,
+    NIGHT_MODE,
+    ADDRESS_BAR,
     search_policy.FILE,
     str(history_tiles.BRIDGE),
     str(history_tiles.TOP_SITES),
@@ -142,12 +148,13 @@ def apply(path, patches):
         subprocess.run(["git", "apply", "--whitespace=nowarn", patch], cwd=path, check=True)
 
 
-def check(cache, ti, rules, syntax=False, resources=False):
+def check(cache, ti, rules, syntax=False, resources=False, native=False):
     patches = series(ti)
     with tempfile.TemporaryDirectory(dir=cache) as temp:
         src = Path(temp) / "src"
         ref = snapshot(cache, "chromium", LOCK["chromium"]["commit"],
                        inputs(patches) | set(EXTRA), src)
+        audit.verify_notices(src, ti)
         search_policy.check(LOCK["search_data"], dependency(ref, search_policy.DATA), cache=cache)
         v8 = sorted((ti / "vanadium/subprojects_patches/v8").glob("*.patch"))
         snapshot(cache, "v8", dependency(ref, "v8"), inputs(v8), src / "v8")
@@ -155,6 +162,8 @@ def check(cache, ti, rules, syntax=False, resources=False):
         print(f"Applying {len(patches)} Chromium patches and {len(v8)} V8 patches", flush=True)
         apply(src, patches)
         configure(src, ti, rules)
+        if native:
+            native_check.check(src)
         if syntax:
             check_java(src)
         if resources:
@@ -336,9 +345,9 @@ def validate(src):
         ("components/subresource_filter/core/browser/subresource_filter_features.cc",
          "kPresetLiveRunOnAllSites, true"),
         ("extensions/common/api/webstore_private.json", '"inactive"'),
-        (EXTRA[7], "night_mode.settings.ThemeSettingsFragment"),
-        (EXTRA[8], "return ThemeType.SYSTEM_DEFAULT;"),
-        (EXTRA[9], "ToolbarPositionAndSource.TOP_SETTINGS;"),
+        (APPEARANCE_SETTINGS, "night_mode.settings.ThemeSettingsFragment"),
+        (NIGHT_MODE, "return ThemeType.SYSTEM_DEFAULT;"),
+        (ADDRESS_BAR, "ToolbarPositionAndSource.TOP_SETTINGS;"),
         (apply_top_omnibox.CONTROLLER, apply_top_omnibox.CONTROLLER_AFTER),
         (apply_top_omnibox.MAIN_SETTINGS, apply_top_omnibox.MAIN_SETTINGS_AFTER),
         (apply_top_omnibox.APPEARANCE_SETTINGS, apply_top_omnibox.APPEARANCE_SETTINGS_AFTER),
@@ -350,9 +359,9 @@ def validate(src):
         ("chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java",
          "mNtpSearchBox.getView().setVisibility(View.GONE)"),
         ("components/ntp_tiles/most_visited_sites.cc", "tile.source != TileSource::TOP_SITES"),
-        (EXTRA[2], "ModalDialogProperties.FILTER_TOUCH_FOR_SECURITY, true"),
-        (EXTRA[2], "mOnClickRadioButton.setChecked(true)"),
-        (EXTRA[3], "bundle.putString(TAB_URL_BUNDLE_KEY, tabUrl.getSpec())"),
+        (EXTENSION_PROMPT, "ModalDialogProperties.FILTER_TOUCH_FOR_SECURITY, true"),
+        (EXTENSION_PROMPT, "mOnClickRadioButton.setChecked(true)"),
+        (MENU_DELEGATE, "bundle.putString(TAB_URL_BUNDLE_KEY, tabUrl.getSpec())"),
         ("chrome/browser/ui/browser_ui_prefs.cc", "prefs::kHttpsOnlyModeEnabled, true"),
         ("chrome/browser/profiles/profile.cc", "prefs::kSearchSuggestEnabled,\n      false"),
     ]:
@@ -361,9 +370,9 @@ def validate(src):
         (android_java + "ntp/NewTabPageCoordinator.java", "initializeHomeModules();"),
         (android_java + "ntp/NewTabPageCoordinator.java", "maybeTriggerCustomizationBottomSheet();"),
         (android_java + "ntp/NewTabPageCoordinator.java", "initializeLogoCoordinator();"),
-        (EXTRA[6], "inzy_private"),
-        (EXTRA[6], "inzy_bookmarks"),
-        (EXTRA[6], "@mipmap/app_icon"),
+        (NEW_TAB_LAYOUT, "inzy_private"),
+        (NEW_TAB_LAYOUT, "inzy_bookmarks"),
+        (NEW_TAB_LAYOUT, "@mipmap/app_icon"),
         ("chrome/android/BUILD.gn", "//titanium/dist:extension_assets"),
         ("extensions/browser/manifest_v2_handler.cc", "g_allow_mv2_for_testing = true"),
         ("chrome/android/java/AndroidManifest.xml", '<original-package android:name="org.chromium.chrome"'),
@@ -432,6 +441,13 @@ def build(work, jobs, package=TEST_PACKAGE, *, install_deps=True):
     badging = subprocess.check_output([sdk_tools / "aapt2", "dump", "badging", apk],
                                        text=True, env=env)
     require(f"package: name='{package}'" in badging, "Unexpected APK package")
+    if package == RELEASE_PACKAGE:
+        from tools.unsigned_apk import unsigned
+
+        candidate = apk.with_name("Inzy-unsigned.apk")
+        unsigned(apk, candidate, sdk_tools, env)
+        verify_apk(candidate)
+        apk = candidate
     print(f"Built {package} for verification: {apk}")
 
 
@@ -453,6 +469,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
     checker = commands.add_parser("check", help="Exercise pinned Chromium and V8 patches without compiling")
+    checker.add_argument("--native", action="store_true", help="Compile and run selected C++ functions")
     checker.add_argument("--java", action="store_true", help="Also parse changed Java with tree-sitter")
     checker.add_argument("--resources", action="store_true", help="Compile Android settings XML with aapt2")
     builder = commands.add_parser("build", help="Build an ARM64 APK on a Chromium builder")
@@ -465,7 +482,7 @@ def main():
     args = parser.parse_args()
     if args.action == "check":
         CACHE.mkdir(parents=True, exist_ok=True)
-        check(CACHE, upstream(CACHE), filters(CACHE), args.java, args.resources)
+        check(CACHE, upstream(CACHE), filters(CACHE), args.java, args.resources, args.native)
     else:
         require(args.jobs > 0, "Jobs must be positive")
         build(args.work, args.jobs, RELEASE_PACKAGE if args.release_candidate else TEST_PACKAGE,
