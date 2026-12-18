@@ -147,7 +147,7 @@ public final class InzySettings {
 
     public static boolean gemini(Activity activity) {
         if (profile(activity).getBoolean("gemini", false)) {
-            return web(activity, "https://gemini.google.com/app");
+            return web(activity, SearchRequest.GEMINI);
         }
         return true;
     }

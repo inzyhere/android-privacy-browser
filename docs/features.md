@@ -27,6 +27,17 @@ The tracking cleaner preserves raw query values and skips recognized signed or a
 
 Google is the initial fallback. Use Settings → Search engine to switch providers or manage supported search shortcuts. Chromium’s regional selection and administrator policies still apply.
 
+On a regular new tab, the row above frequent sites has four actions. Scroll the row horizontally if screen width or large fonts limit the space.
+
+| Action | What happens |
+|---|---|
+| Microphone | Chromium requests microphone access as needed and starts voice recognition. A supported speech service must be installed. Check Android permissions if voice input is unavailable. |
+| Google Lens | Choose a photo using the Android picker. Review it, then tap **Search** to submit it through Chromium. Cancel to discard it. Inzy accepts decodable images up to 20 MiB and 100 megapixels with neither dimension above 32,768 pixels. It converts them to JPEG with a maximum long edge of 1,600 pixels and omits the source filename and EXIF data. |
+| AI Mode | Enter up to 2,048 characters and tap **Search** to ask Google Search in AI Mode. Google may return ordinary results where AI Mode is unavailable. |
+| Gemini | Opens the Google Gemini web app. Start a chat there. Google may require sign-in. |
+
+These Google web features need internet access. Availability depends on Google's services, account, region and device policies. Inzy embeds no Gemini API key. The shortcuts send no current tab contents or history. Questions submitted to Google Search can appear in local history.
+
 ## Import browser data
 
 Choose **Settings → Import browser data**, pick a category and open a file you exported yourself. Extract any ZIP on your device first. The Android picker grants access to a single document. Review the counts before tapping **Import**. A summary reports entries accepted by Chromium and entries skipped. Storage writes can finish asynchronously. If import is interrupted, some accepted entries can remain.
@@ -48,11 +59,15 @@ Use UTF-8 files up to 32 MiB. CSV accepts commas, semicolons or tabs. Split larg
 
 Select **Settings → Make Inzy default browser**. On Android 10 or later, Inzy requests the browser role. Older versions or devices without the chooser use Android’s default apps settings. The system requires your selection. Returning to Inzy refreshes the displayed status. A managed device may restrict changing default apps. Changing the default browser leaves the selected search provider unchanged.
 
+When Android identifies another default browser, Inzy can also show **Make Inzy your default browser?** after 30 minutes of cumulative active use. Counting starts with interaction in a focused regular tab and stops after one minute without input, on tab hide, on window blur or when leaving the app. The reminder waits for a short break in input and avoids full-screen viewing, text editing and other dialogs. No automatic prompt appears for an unassigned browser role, unknown handler or private tab.
+
+**Set as default** opens Android’s chooser. **Not now**, dismissing the dialog or cancelling the chooser snoozes reminders for seven days. Another 30 active minutes are required after the snooze. **Don’t ask again** disables automatic reminders. The manual Settings action remains available.
+
 ## Passwords and optional services
 
 Android Autofill is enabled in the upstream configuration. Under **Autofill and passwords**, use **Passwords and autofill providers** for Android’s selector or **Autofill with Google** for the Google provider request. Some systems offer only general security settings. Provider availability and filling web fields depend on Android, the installed service and its browser support. Selecting a service can affect other apps.
 
-Google Password Manager opens a fixed HTTPS web address in the browser. Use Google’s own sign-in page if desired. There is no Inzy access to a Google account vault or Chrome sync API. The separate local password manager is retained. Gemini starts disabled. Settings → Gemini shortcut lets you add or remove a web shortcut for regular tabs. It does not include page text, URL or a prefilled question.
+Google Password Manager opens a fixed HTTPS web address in the browser. Use Google’s own sign-in page if desired. There is no Inzy access to a Google account vault or Chrome sync API. The separate local password manager is retained. The separate three-dot menu entry for Gemini starts disabled. Settings → Gemini shortcut adds or removes that menu entry independently of the regular new-tab button. It does not include page text, URL or a prefilled question.
 
 ## Portable data
 

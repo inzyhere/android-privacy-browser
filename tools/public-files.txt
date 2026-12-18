@@ -15,6 +15,8 @@ THIRD_PARTY_NOTICES.md
 android/chromium/ImportTarget.java
 android/inzy/AudioService.java
 android/inzy/Backup.java
+android/inzy/BrowserUsage.java
+android/inzy/DefaultBrowserPrompt.java
 android/inzy/Hls.java
 android/inzy/ImportData.java
 android/inzy/ImportFlow.java
@@ -25,6 +27,8 @@ android/inzy/MediaSaveService.java
 android/inzy/Navigation.java
 android/inzy/PlayerActivity.java
 android/inzy/Remux.java
+android/inzy/SearchActions.java
+android/inzy/SearchRequest.java
 android/inzy/Transfers.java
 android/page.js
 branding/icon-108.png
@@ -68,13 +72,17 @@ patches/11-quick-clear.patch
 patches/12-default-browser.patch
 patches/13-import-bridges.patch
 patches/14-import-settings.patch
+patches/15-default-prompt.patch
+patches/16-search-actions.patch
 tests/device/2x2.gif
 tests/device/ad728.png
 tests/device/control.png
 tests/device/index.html
 tests/device/tools.html
+tests/java/BrowserUsageTest.java
 tests/java/FeatureTest.java
 tests/java/ImportTest.java
+tests/java/SearchRequestTest.java
 tests/java/TransferTest.java
 tests/native_import.cc
 tests/page.test.cjs

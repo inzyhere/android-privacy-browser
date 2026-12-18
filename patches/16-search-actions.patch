@@ -1,0 +1,335 @@
+diff --git a/chrome/android/chrome_java_resources.gni b/chrome/android/chrome_java_resources.gni
+index e4aec7d..a565579 100644
+--- a/chrome/android/chrome_java_resources.gni
++++ b/chrome/android/chrome_java_resources.gni
+@@ -362,6 +362,11 @@ chrome_java_resources = [
+   "java/res/drawable/improved_bookmark_save_flow_single_pane_background.xml",
+   "java/res/drawable/incognito_history_placeholder_image.xml",
+   "java/res/drawable/incognito_indicator_background.xml",
++  "java/res/drawable/inzy_ai.xml",
++  "java/res/drawable/inzy_chat.xml",
++  "java/res/drawable/inzy_lens.xml",
++  "java/res/drawable/inzy_search_chip.xml",
++  "java/res/drawable/inzy_voice.xml",
+   "java/res/drawable/lens_camera_icon.xml",
+   "java/res/drawable/long_screenshot.xml",
+   "java/res/drawable/material_ic_check_24dp.xml",
+diff --git a/chrome/android/chrome_java_sources.gni b/chrome/android/chrome_java_sources.gni
+index 8da47da..180b87b 100644
+--- a/chrome/android/chrome_java_sources.gni
++++ b/chrome/android/chrome_java_sources.gni
+@@ -21,6 +21,8 @@ chrome_java_sources = [
+   "java/src/org/chromium/chrome/browser/inzy/PageTools.java",
+   "java/src/org/chromium/chrome/browser/inzy/PlayerActivity.java",
+   "java/src/org/chromium/chrome/browser/inzy/Remux.java",
++  "java/src/org/chromium/chrome/browser/inzy/SearchActions.java",
++  "java/src/org/chromium/chrome/browser/inzy/SearchRequest.java",
+   "java/src/org/chromium/chrome/browser/inzy/Transfers.java",
+   "java/src/com/google/android/apps/chrome/appwidget/bookmarks/BookmarkThumbnailWidgetProvider.java",
+   "java/src/org/chromium/chrome/browser/ActivityTabProvider.java",
+diff --git a/chrome/android/java/AndroidManifest.xml b/chrome/android/java/AndroidManifest.xml
+index a427f64..a179c57 100644
+--- a/chrome/android/java/AndroidManifest.xml
++++ b/chrome/android/java/AndroidManifest.xml
+@@ -227,8 +227,11 @@ by a child template that "extends" this file.
+     </queries>
+     {% endif %}
+ 
+-    <!-- Resolve a generic browser on Android 11+, without broad package visibility. -->
++    <!-- Resolve browser and speech activities without broad package visibility. -->
+     <queries>
++      <intent>
++        <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
++      </intent>
+       <intent>
+         <action android:name="android.intent.action.VIEW" />
+         <category android:name="android.intent.category.BROWSABLE" />
+diff --git a/chrome/android/java/res/drawable/inzy_ai.xml b/chrome/android/java/res/drawable/inzy_ai.xml
+new file mode 100644
+index 0000000..5889c7c
+--- /dev/null
++++ b/chrome/android/java/res/drawable/inzy_ai.xml
+@@ -0,0 +1,8 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="20dp" android:height="20dp" android:viewportWidth="24" android:viewportHeight="24">
++    <path android:strokeColor="#FF000000" android:strokeWidth="2" android:strokeLineCap="round"
++        android:pathData="M10,3a7.5,7.5 0,1 0,8 9M16,16l5,5" />
++    <path android:fillColor="#FF000000"
++        android:pathData="M17,0.5Q17.8,5.2 22.5,6Q17.8,6.8 17,11.5Q16.2,6.8 11.5,6Q16.2,5.2 17,0.5" />
++</vector>
+diff --git a/chrome/android/java/res/drawable/inzy_chat.xml b/chrome/android/java/res/drawable/inzy_chat.xml
+new file mode 100644
+index 0000000..bc66a92
+--- /dev/null
++++ b/chrome/android/java/res/drawable/inzy_chat.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="20dp" android:height="20dp" android:viewportWidth="24" android:viewportHeight="24">
++    <path android:fillColor="#FF000000"
++        android:pathData="M12,1Q13.5,10.5 23,12Q13.5,13.5 12,23Q10.5,13.5 1,12Q10.5,10.5 12,1" />
++</vector>
+diff --git a/chrome/android/java/res/drawable/inzy_lens.xml b/chrome/android/java/res/drawable/inzy_lens.xml
+new file mode 100644
+index 0000000..cf1a4f3
+--- /dev/null
++++ b/chrome/android/java/res/drawable/inzy_lens.xml
+@@ -0,0 +1,8 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
++    <path android:strokeColor="#FF000000" android:strokeWidth="2.2" android:strokeLineCap="round"
++        android:pathData="M3,9V7a4,4 0,0 1,4 -4h2M15,3h2a4,4 0,0 1,4 4v2M3,15v2a4,4 0,0 0,4 4h2" />
++    <path android:fillColor="#FF000000"
++        android:pathData="M8,12a4,4 0,1 1,8 0a4,4 0,1 1,-8 0M16,18.5a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0" />
++</vector>
+diff --git a/chrome/android/java/res/drawable/inzy_search_chip.xml b/chrome/android/java/res/drawable/inzy_search_chip.xml
+new file mode 100644
+index 0000000..b49928e
+--- /dev/null
++++ b/chrome/android/java/res/drawable/inzy_search_chip.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<ripple xmlns:android="http://schemas.android.com/apk/res/android"
++    android:color="?android:attr/colorControlHighlight">
++    <item>
++        <shape>
++            <corners android:radius="40dp" />
++            <solid android:color="?android:attr/colorControlHighlight" />
++        </shape>
++    </item>
++</ripple>
+diff --git a/chrome/android/java/res/drawable/inzy_voice.xml b/chrome/android/java/res/drawable/inzy_voice.xml
+new file mode 100644
+index 0000000..4cffeca
+--- /dev/null
++++ b/chrome/android/java/res/drawable/inzy_voice.xml
+@@ -0,0 +1,8 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
++    <path android:fillColor="#FF000000"
++        android:pathData="M9,5a3,3 0,1 1,6 0v6a3,3 0,1 1,-6 0z" />
++    <path android:strokeColor="#FF000000" android:strokeWidth="2" android:strokeLineCap="round"
++        android:pathData="M5,11a7,7 0,0 0,14 0M12,18v3" />
++</vector>
+diff --git a/chrome/android/java/res/layout/new_tab_page_layout.xml b/chrome/android/java/res/layout/new_tab_page_layout.xml
+index da618ee..560ff16 100644
+--- a/chrome/android/java/res/layout/new_tab_page_layout.xml
++++ b/chrome/android/java/res/layout/new_tab_page_layout.xml
+@@ -32,6 +32,75 @@ found in the LICENSE file.
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content" />
+ 
++    <!-- Scroll only when large fonts or a narrow window need extra room. -->
++    <HorizontalScrollView
++        android:id="@+id/inzy_search_actions"
++        android:layout_width="wrap_content"
++        android:layout_height="wrap_content"
++        android:layout_marginTop="16dp"
++        android:scrollbars="none"
++        android:visibility="gone">
++        <LinearLayout
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:paddingHorizontal="8dp"
++            android:gravity="center_vertical"
++            android:orientation="horizontal">
++            <Button
++                android:id="@+id/inzy_ai_mode"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:minHeight="48dp"
++                android:minWidth="48dp"
++                android:layout_marginHorizontal="3dp"
++                android:paddingHorizontal="12dp"
++                android:drawableStart="@drawable/inzy_ai"
++                android:drawableTint="?android:attr/textColorPrimary"
++                android:drawablePadding="6dp"
++                android:background="@drawable/inzy_search_chip"
++                android:stateListAnimator="@null"
++                android:textAllCaps="false"
++                android:textColor="?android:attr/textColorPrimary"
++                android:text="@string/inzy_ai_mode" />
++            <ImageButton
++                android:id="@+id/inzy_voice"
++                android:layout_width="48dp"
++                android:layout_height="48dp"
++                android:layout_marginHorizontal="3dp"
++                android:src="@drawable/inzy_voice"
++                android:tint="?android:attr/textColorPrimary"
++                android:background="@drawable/inzy_search_chip"
++                android:tooltipText="@string/inzy_voice"
++                android:contentDescription="@string/inzy_voice" />
++            <ImageButton
++                android:id="@+id/inzy_lens"
++                android:layout_width="48dp"
++                android:layout_height="48dp"
++                android:layout_marginHorizontal="3dp"
++                android:src="@drawable/inzy_lens"
++                android:tint="?android:attr/textColorPrimary"
++                android:background="@drawable/inzy_search_chip"
++                android:tooltipText="@string/inzy_lens"
++                android:contentDescription="@string/inzy_lens" />
++            <Button
++                android:id="@+id/inzy_chat"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:minHeight="48dp"
++                android:minWidth="48dp"
++                android:layout_marginHorizontal="3dp"
++                android:paddingHorizontal="12dp"
++                android:drawableStart="@drawable/inzy_chat"
++                android:drawableTint="?android:attr/textColorPrimary"
++                android:drawablePadding="6dp"
++                android:background="@drawable/inzy_search_chip"
++                android:stateListAnimator="@null"
++                android:textAllCaps="false"
++                android:textColor="?android:attr/textColorPrimary"
++                android:text="@string/inzy_chat" />
++        </LinearLayout>
++    </HorizontalScrollView>
++
+     <!-- Composeplate / "AI Mode" -->
+     <ViewStub
+         android:id="@+id/composeplate_view_stub"
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java
+index 906a1e1..8141edc 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java
+@@ -47,7 +47,9 @@ import org.chromium.chrome.browser.feed.FeedStreamViewResizerUtils;
+ import org.chromium.chrome.browser.feed.FeedSurfaceScrollDelegate;
+ import org.chromium.chrome.browser.flags.ChromeFeatureList;
+ import org.chromium.chrome.browser.incognito.IncognitoUtils;
++import org.chromium.chrome.browser.inzy.SearchActions;
+ import org.chromium.chrome.browser.lens.LensEntryPoint;
++import org.chromium.chrome.browser.lens.LensPolicyUtils;
+ import org.chromium.chrome.browser.lens.LensMetrics;
+ import org.chromium.chrome.browser.lifecycle.ActivityLifecycleDispatcher;
+ import org.chromium.chrome.browser.logo.LogoBridge.Logo;
+@@ -137,6 +139,7 @@ public class NewTabPageCoordinator implements ModuleDelegateHost {
+     // Counts of the number of NTPs have been visible to users.
+     private static int sCount;
+ 
++    private @Nullable SearchActions mInzySearch;
+     private final NewTabPageManager mManager;
+     private final Activity mActivity;
+     private final NewTabPageLayout mNewTabPageLayout;
+@@ -479,7 +482,7 @@ public class NewTabPageCoordinator implements ModuleDelegateHost {
+             initializeComposeplate();
+         }
+ 
+-        // Keep the start surface limited to local history tiles.
++        initializeInzySearch();
+ 
+         // This should be called after both mNtpSearchBox and mComposeplateCoordinator are
+         // initialized.
+@@ -603,6 +606,73 @@ public class NewTabPageCoordinator implements ModuleDelegateHost {
+                 || OmniboxCapabilities.isDesktopPlatform();
+     }
+ 
++    private void initializeInzySearch() {
++        if (mProfile.isOffTheRecord() || mTab.isOffTheRecord()) return;
++        SearchActions.Host host = new SearchActions.Host() {
++            @Override
++            public boolean current() {
++                return mManager.isCurrentPage() && !mTab.isOffTheRecord();
++            }
++
++            @Override
++            public boolean aiAllowed() {
++                return ComposeplateUtils.isEnabledByPolicy(mProfile);
++            }
++
++            @Override
++            public boolean lensAllowed() {
++                return LensPolicyUtils.getLensCameraAssistedSearchEnabledForEnterprise();
++            }
++
++            @Override
++            public boolean voice() {
++                if (!mManager.isVoiceSearchEnabled()) return false;
++                mManager.focusSearchBox(
++                        /* beginVoiceSearch= */ true,
++                        AutocompleteRequestType.SEARCH,
++                        OmniboxFocusReason.FAKE_BOX_TAP,
++                        /* pastedText= */ null);
++                return true;
++            }
++
++            @Override
++            public boolean pick(android.content.Intent intent, java.util.function.Consumer<android.net.Uri> result) {
++                return mWindowAndroid.showIntent(intent, (status, data) -> {
++                    if (status != Activity.RESULT_OK || data == null) return;
++                    android.net.Uri uri = data.getData();
++                    if (uri != null) result.accept(uri);
++                }, null);
++            }
++
++            @Override
++            public void navigate(String url) {
++                mTab.loadUrl(new LoadUrlParams(url));
++            }
++
++            @Override
++            public void post(String url, String contentType, byte[] body) {
++                LoadUrlParams params = LoadUrlParams.createLoadHttpPostParams(url, body);
++                params.setExtraHeaders(java.util.Collections.singletonMap("content-type", contentType));
++                params.setRemoveExtraHeadersOnCrossOriginRedirect(true);
++                mTab.loadUrl(params);
++            }
++        };
++        SearchActions actions = new SearchActions(mActivity, host);
++        mInzySearch = actions;
++        View row = mNewTabPageLayout.findViewById(R.id.inzy_search_actions);
++        View lens = row.findViewById(R.id.inzy_lens);
++        View ai = row.findViewById(R.id.inzy_ai_mode);
++        View gemini = row.findViewById(R.id.inzy_chat);
++        lens.setVisibility(host.lensAllowed() ? View.VISIBLE : View.GONE);
++        ai.setVisibility(host.aiAllowed() ? View.VISIBLE : View.GONE);
++        gemini.setVisibility(ai.getVisibility());
++        row.findViewById(R.id.inzy_voice).setOnClickListener(v -> actions.voice());
++        lens.setOnClickListener(v -> actions.lens());
++        ai.setOnClickListener(v -> actions.aiMode());
++        gemini.setOnClickListener(v -> actions.gemini());
++        row.setVisibility(View.VISIBLE);
++    }
++
+     private void initializeComposeplateFlags(Profile profile) {
+         mCanShowComposeplateButton = TriStateUtils.from(canShowAiModeButtonOnNtp());
+         mIsComposeplatePolicyEnabled =
+@@ -1651,6 +1721,10 @@ public class NewTabPageCoordinator implements ModuleDelegateHost {
+ 
+     @SuppressWarnings("NullAway")
+     public void destroy() {
++        if (mInzySearch != null) {
++            mInzySearch.destroy();
++            mInzySearch = null;
++        }
+         if (mNtpCustomizationCoordinator != null) {
+             mNtpCustomizationCoordinator.destroy();
+             mNtpCustomizationCoordinator = null;
+diff --git a/chrome/browser/ui/android/strings/android_chrome_strings.grd b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+index 7d256d6..0e66a69 100644
+--- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
++++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+@@ -4564,6 +4564,18 @@ To change this setting, <ph name="BEGIN_LINK">BEGIN_LINK</ph>delete the Vanadium
+       <message name="IDS_INZY_HELP" desc="Local help and opt-in feedback sharing">
+         Help and feedback
+       </message>
++      <message name="IDS_INZY_AI_MODE" desc="New tab shortcut for Google AI Mode">
++        AI Mode
++      </message>
++      <message name="IDS_INZY_CHAT" desc="New tab shortcut for the Gemini web app">
++        Gemini
++      </message>
++      <message name="IDS_INZY_VOICE" desc="Start speech input for a search">
++        Voice search
++      </message>
++      <message name="IDS_INZY_LENS" desc="Choose a photo for image search">
++        Search with Google Lens
++      </message>
+       <message name="IDS_INZY_GEMINI" desc="Open the Gemini website without sharing page content">
+         Ask Gemini
+       </message>
