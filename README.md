@@ -2,11 +2,21 @@
 
 <img src="branding/icon-96.png" alt="Inzy compass and shield" width="72">
 
-Inzy is a privacy-focused Android browser built from pinned Chromium **159.0.8154.58**. Its native `chrome_public_apk` includes Blink, V8, Chromium networking and sandboxing. The Android UI uses Chromium’s Java views and preferences. The repository contains patches, Android source, rule generation, upstream pins and ARM64 build tooling.
+Inzy (working name) is a privacy-focused Android browser built on native Chromium **159.0.8154.58**. It combines a single top address bar, built-in ad and tracker filtering, and support for compatible Chrome extensions without sponsored start-page content. Its native `chrome_public_apk` includes Blink, V8, Chromium networking and sandboxing. The Android UI uses Chromium’s Java views and preferences. The repository contains patches, Android source, rule generation, upstream pins and ARM64 build tooling.
 
 [Architecture and implementation plan](docs/inzy-blueprint.md) · [Buildkite instructions](docs/arm64-test-build.md#buildkite) · [Release controls](docs/releases.md)
 
-**Development status** — Source checks exercise the Chromium and V8 patches. The Android overlays compile against SDK 36 and Media3 in isolation. A full dependency sync, GN generation, integrated build, signing and phone tests are still outstanding. Treat saved data and browser features as experimental.
+## Download the ARM64 test build
+
+[**Download APK**](https://github.com/inzyhere/android-privacy-browser/releases/download/test-build-12/Inzy-arm64-test.apk) · [Release notes and checksums](https://github.com/inzyhere/android-privacy-browser/releases/tag/test-build-12)
+
+Buildkite #12 compiled source `502c428`. The APK is about 330 MiB. Its ARM64 ABI, package ID, signature and SHA-256 were verified. Installation and feature behavior on a phone are not yet verified for this build. This is a private prerelease, not a production or stable build. GitHub sign-in with repository access is required.
+
+## Interface preview
+
+![Concept mockup of the Android start page in light and dark themes](branding/browser-mockup.svg)
+
+*Illustration, not a device screenshot. The example shortcuts represent frequently visited sites; a new profile starts without these shortcuts.*
 
 ## Using Inzy
 
