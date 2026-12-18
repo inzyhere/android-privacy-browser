@@ -6,7 +6,7 @@ on:
       build_arm64:
         description: Build on the dedicated Chromium runner
         type: boolean
-        default: false
+        default: true
 
       abi:
         description: Android ABI (ARMv7 and x86-64 are experimental test targets)
