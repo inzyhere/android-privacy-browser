@@ -10,9 +10,17 @@ Inzy (working name) is a privacy-focused Android browser built on native Chromiu
 
 [**Download APK**](https://github.com/inzyhere/android-privacy-browser/releases/download/test-build-12/Inzy-arm64-test.apk) · [Release notes and checksums](https://github.com/inzyhere/android-privacy-browser/releases/tag/test-build-12)
 
-Buildkite #12 compiled source `502c428`. The APK is about 330 MiB. Its ARM64 ABI, package ID, signature and SHA-256 were verified. Installation and feature behavior on a phone are not yet verified for this build. This is a private prerelease, not a production or stable build. GitHub sign-in with repository access is required.
+Buildkite #12 compiled source `502c428`. The APK is about 330 MiB. Its ARM64 ABI, package ID, signature and SHA-256 were verified. The screenshots below show the app running on an Android 16 phone. They are not a full install, upgrade, or feature test. This is a private prerelease, not a production or stable build. GitHub sign-in with repository access is required.
 
-## Interface preview
+## Android screenshots
+
+| New tab | Privacy protections | Extensions |
+| :---: | :---: | :---: |
+| <img src="branding/screenshots/new-tab.jpg" alt="Android new tab with top address bar and search shortcuts" width="220"> | <img src="branding/screenshots/privacy-protections.jpg" alt="Privacy protections menu with Standard, Strict and Custom options" width="220"> | <img src="branding/screenshots/extensions.jpg" alt="Extensions panel listing uBlock Origin Lite" width="220"> |
+
+Captured on an OPPO A3 Pro 5G running Android 16.
+
+## Interface mockup
 
 ![Concept mockup of the Android start page in light and dark themes](branding/browser-mockup.svg)
 
