@@ -477,13 +477,12 @@ def build(work, jobs, package=TEST_PACKAGE, *, install_deps=True, abi=DEFAULT_AB
         subprocess.run(["build/install-build-deps.sh", "--android", "--no-prompt"],
                        cwd=src, env=env, check=True)
     subprocess.run(["gclient", "runhooks"], cwd=work, env=env, check=True)
+    sdk_tools = check_apk_tools(src, env)
     subprocess.run(["gn", "gen", "out/Inzy"], cwd=src, env=env, check=True)
     subprocess.run(["autoninja", "-C", "out/Inzy", "-j", str(jobs), "chrome_public_apk"],
                    cwd=src, env=env, check=True)
     apk = src / "out/Inzy/apks/ChromePublic.apk"
     verify_apk(apk, abi)
-    sdk_tools = src / "third_party/android_sdk/public/build-tools/37.0.0"
-    env["JAVA_HOME"] = str(src / "third_party/jdk/current")
     subprocess.run([sdk_tools / "apksigner", "verify", apk], env=env, check=True)
     badging = subprocess.check_output([sdk_tools / "aapt2", "dump", "badging", apk],
                                        text=True, env=env)
@@ -496,6 +495,18 @@ def build(work, jobs, package=TEST_PACKAGE, *, install_deps=True, abi=DEFAULT_AB
         verify_apk(candidate, abi)
         apk = candidate
     print(f"Built {package} for verification: {apk}")
+
+
+def check_apk_tools(src, env):
+    """Fail before compiling if the tools required to verify the APK cannot run."""
+    jdk = src / "third_party/jdk/current"
+    sdk_tools = src / "third_party/android_sdk/public/build-tools/37.0.0"
+    env["JAVA_HOME"] = str(jdk)
+    for command in ([jdk / "bin/java", "-version"],
+                    [sdk_tools / "apksigner", "version"],
+                    [sdk_tools / "aapt2", "version"]):
+        subprocess.run(command, env=env, check=True)
+    return sdk_tools
 
 
 def verify_apk(apk, abi=DEFAULT_ABI):
