@@ -502,6 +502,8 @@ def check_apk_tools(src, env):
     jdk = src / "third_party/jdk/current"
     sdk_tools = src / "third_party/android_sdk/public/build-tools/37.0.0"
     env["JAVA_HOME"] = str(jdk)
+    # Some SDK launchers invoke bare java and do not consult JAVA_HOME.
+    env["PATH"] = str(jdk / "bin") + (os.pathsep + env["PATH"] if env.get("PATH") else "")
     for command in ([jdk / "bin/java", "-version"],
                     [sdk_tools / "apksigner", "version"],
                     [sdk_tools / "aapt2", "version"]):
