@@ -290,11 +290,36 @@ def compile_settings(src):
         candidates = (Path(os.environ.get("ANDROID_HOME", "/nonexistent")) / "build-tools").glob("*/aapt2")
         binary = next(iter(sorted(candidates, reverse=True)), None)
     require(binary, "Set AAPT2 or install Android SDK Build Tools under ANDROID_HOME")
-    files = [*SETTINGS, "chrome/android/java/res/values/ids.xml"]
+    files = [*SETTINGS, "chrome/android/java/res/values/ids.xml", NEW_TAB_LAYOUT]
+    files.extend(sorted((src / "chrome/android/java/res/drawable").glob("inzy_*.xml")))
     with tempfile.TemporaryDirectory() as dest:
         subprocess.run([binary, "compile", *(src / name for name in files), "-o", dest], check=True)
         require(len(list(Path(dest).glob("*.flat"))) == len(files), "Missing compiled resources")
     print(f"Compiled {len(files)} Android resource files")
+
+
+def validate_search_actions(src):
+    android = "{http://schemas.android.com/apk/res/android}"
+    layout = ElementTree.parse(src / NEW_TAB_LAYOUT)
+    row = layout.find(f".//*[@{android}id='@+id/inzy_search_actions']")
+    require(row is not None and row.get(android + "visibility") == "gone",
+            "Search actions must be hidden until a regular tab is available")
+    buttons = [v for v in row.iter() if v.tag in {"Button", "ImageButton"}]
+    require(sorted(v.get(android + "id", "") for v in buttons) ==
+            [f"@+id/inzy_{key}" for key in ("ai_mode", "chat", "lens", "voice")],
+            "Missing or duplicate search action")
+    require(all(v.tag in {"HorizontalScrollView", "LinearLayout", "Button", "ImageButton"}
+                for v in row.iter()), "Unexpected input on the new tab page")
+    resources = (src / "chrome/android/chrome_java_resources.gni").read_text()
+    for button in buttons:
+        require(button.get(android + "text") or button.get(android + "contentDescription"),
+                "Missing search button label")
+        for attr in ("src", "drawableStart", "background"):
+            ref = button.get(android + attr, "")
+            if ref.startswith("@drawable/inzy_"):
+                name = "java/res/" + ref[1:] + ".xml"
+                require(f'"{name}"' in resources and (src / "chrome/android" / name).is_file(),
+                        f"Unpackaged search resource {name}")
 
 
 def validate(src):
@@ -317,6 +342,11 @@ def validate(src):
          "kSettingsSearchCollapsibleSearchBox, base::FEATURE_ENABLED_BY_DEFAULT"),
         ("chrome/browser/flags/android/chrome_feature_list.cc",
          "kUseWebUiNtpAndroid, base::FEATURE_DISABLED_BY_DEFAULT"),
+        (android_java + "ntp/NewTabPageCoordinator.java", "initializeInzySearch();"),
+        (android_java + "ntp/NewTabPageCoordinator.java", "if (mProfile.isOffTheRecord() || mTab.isOffTheRecord()) return;"),
+        (android_java + "ntp/NewTabPageCoordinator.java", "LoadUrlParams.createLoadHttpPostParams(url, body)"),
+        (android_java + "ntp/NewTabPageCoordinator.java", "/* beginVoiceSearch= */ true,"),
+        (android_java + "ntp/NewTabPageCoordinator.java", "mInzySearch.destroy();"),
         (android_java + "ntp/NewTabPageCoordinator.java",
          "public void showHomeSurfaceUiOnNtp(@Nullable Tab mostRecentTab) {}"),
         ("components/omnibox/common/android/java/src/org/chromium/components/omnibox/OmniboxFeatures.java",
@@ -393,6 +423,7 @@ def validate(src):
         ("chrome/android/java/AndroidManifest.xml", '<original-package android:name="org.chromium.chrome"'),
     ]:
         require(forbidden not in (src / name).read_text(), f"Unexpected {forbidden} in {name}")
+    validate_search_actions(src)
     for file in ["java/res/layout/new_tab_page_layout.xml", "java/res/values/ids.xml",
                  "java/res_vanadium_base/drawable/themed_app_icon.xml",
                  "java/res_vanadium_base/values/channel_constants.xml",

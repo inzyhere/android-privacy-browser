@@ -59,3 +59,18 @@ class SettingsTests(unittest.TestCase):
         self.assertIn("Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS", code)
         self.assertIn("public void onResume()", patch)
         self.assertIn("InzySettings.requestDefaultBrowser(activity)", patch)
+
+    def test_timed_prompt_needs_a_real_alternate_handler_and_a_regular_tab(self):
+        root = Path(__file__).resolve().parents[1]
+        patch = (root / "patches/15-default-prompt.patch").read_text()
+        prompt = (root / "android/inzy/DefaultBrowserPrompt.java").read_text()
+        self.assertIn("!tab.isOffTheRecord() && !tab.isHidden() && !isInOverviewMode()", patch)
+        self.assertIn("!dialogs.isShowing()", patch)
+        self.assertIn("!getFullscreenManager().getPersistentFullscreenMode()", patch)
+        self.assertIn("!hasFocus && mDefaultPrompt != null", patch)
+        self.assertIn("if (InzySettings.isDefaultBrowser(activity)) return false;", prompt)
+        self.assertIn('!"android".equals(name)', prompt)
+        self.assertIn("info.match <= 0", prompt)
+        self.assertIn("!eligible() || !anotherBrowser()", prompt)
+        self.assertGreater(prompt.index("InzySettings.requestDefaultBrowser(activity)"),
+                           prompt.index('.setPositiveButton("Set as default"'))

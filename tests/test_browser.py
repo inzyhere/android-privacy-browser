@@ -13,6 +13,29 @@ class BrowserTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name)
 
+    def test_new_tab_search_controls_require_labels_privacy_and_no_second_input(self):
+        layout = self.path / browser.NEW_TAB_LAYOUT
+        layout.parent.mkdir(parents=True)
+        resources = self.path / "chrome/android/chrome_java_resources.gni"
+        resources.write_text("")
+        buttons = "".join(f'<Button android:id="@+id/inzy_{key}" android:text="{key}"/>'
+                          for key in ("ai_mode", "voice", "chat", "lens"))
+        xml = ('<View xmlns:android="http://schemas.android.com/apk/res/android">'
+               '<LinearLayout android:id="@+id/inzy_search_actions" android:visibility="gone">'
+               f'{buttons}</LinearLayout></View>')
+        layout.write_text(xml)
+        browser.validate_search_actions(self.path)
+        for broken, error in [
+            (xml.replace("gone", "visible"), "hidden"),
+            (xml.replace("inzy_chat", "inzy_voice"), "duplicate"),
+            (xml.replace('android:text="voice"', ''), "label"),
+            (xml.replace("</LinearLayout>", "<EditText/></LinearLayout>"), "input"),
+            (xml.replace("<Button ", '<Button android:src="@drawable/inzy_missing" '), "Unpackaged"),
+        ]:
+            layout.write_text(broken)
+            with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
+                browser.validate_search_actions(self.path)
+
     def test_filter_integrity_checked_on_every_use(self):
         parts = {"easylist": b"||ad.example^", "easyprivacy": b"||tracker.example^"}
         digests = {name: browser.sha(data) for name, data in parts.items()}

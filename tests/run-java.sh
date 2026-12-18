@@ -5,8 +5,9 @@ out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
 compiler=(javac)
 if [[ -n "${ECJ_JAR:-}" ]]; then compiler=(java -jar "$ECJ_JAR" -17); fi
-"${compiler[@]}" -d "$out" android/inzy/{BrowserUsage,Navigation,Hls,Backup,MediaFetch,Transfers}.java tests/java/{BrowserUsageTest,FeatureTest,TransferTest}.java
+"${compiler[@]}" -d "$out" android/inzy/{BrowserUsage,Navigation,Hls,Backup,MediaFetch,SearchRequest,Transfers}.java tests/java/{BrowserUsageTest,FeatureTest,SearchRequestTest,TransferTest}.java
 java -cp "$out" org.chromium.chrome.browser.inzy.BrowserUsageTest
+java -cp "$out" org.chromium.chrome.browser.inzy.SearchRequestTest
 java -cp "$out" org.chromium.chrome.browser.inzy.FeatureTest
 java -cp "$out" org.chromium.chrome.browser.inzy.TransferTest
 

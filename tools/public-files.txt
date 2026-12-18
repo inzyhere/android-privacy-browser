@@ -27,6 +27,8 @@ android/inzy/MediaSaveService.java
 android/inzy/Navigation.java
 android/inzy/PlayerActivity.java
 android/inzy/Remux.java
+android/inzy/SearchActions.java
+android/inzy/SearchRequest.java
 android/inzy/Transfers.java
 android/page.js
 branding/icon-108.png
@@ -71,6 +73,7 @@ patches/12-default-browser.patch
 patches/13-import-bridges.patch
 patches/14-import-settings.patch
 patches/15-default-prompt.patch
+patches/16-search-actions.patch
 tests/device/2x2.gif
 tests/device/ad728.png
 tests/device/control.png
@@ -79,6 +82,7 @@ tests/device/tools.html
 tests/java/BrowserUsageTest.java
 tests/java/FeatureTest.java
 tests/java/ImportTest.java
+tests/java/SearchRequestTest.java
 tests/java/TransferTest.java
 tests/native_import.cc
 tests/page.test.cjs
