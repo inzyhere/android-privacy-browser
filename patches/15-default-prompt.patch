@@ -1,0 +1,118 @@
+diff --git a/chrome/android/chrome_java_sources.gni b/chrome/android/chrome_java_sources.gni
+index 88809a4..8da47da 100644
+--- a/chrome/android/chrome_java_sources.gni
++++ b/chrome/android/chrome_java_sources.gni
+@@ -7,6 +7,8 @@ import("//content/public/common/features.gni")
+ chrome_java_sources = [
+   "java/src/org/chromium/chrome/browser/inzy/AudioService.java",
+   "java/src/org/chromium/chrome/browser/inzy/Backup.java",
++  "java/src/org/chromium/chrome/browser/inzy/BrowserUsage.java",
++  "java/src/org/chromium/chrome/browser/inzy/DefaultBrowserPrompt.java",
+   "java/src/org/chromium/chrome/browser/inzy/Hls.java",
+   "java/src/org/chromium/chrome/browser/inzy/ImportData.java",
+   "java/src/org/chromium/chrome/browser/inzy/ImportFlow.java",
+diff --git a/chrome/android/java/AndroidManifest.xml b/chrome/android/java/AndroidManifest.xml
+index e4ae887..a427f64 100644
+--- a/chrome/android/java/AndroidManifest.xml
++++ b/chrome/android/java/AndroidManifest.xml
+@@ -227,6 +227,15 @@ by a child template that "extends" this file.
+     </queries>
+     {% endif %}
+ 
++    <!-- Resolve a generic browser on Android 11+, without broad package visibility. -->
++    <queries>
++      <intent>
++        <action android:name="android.intent.action.VIEW" />
++        <category android:name="android.intent.category.BROWSABLE" />
++        <data android:scheme="https" />
++      </intent>
++    </queries>
++
+     <!-- Set android:largeHeap to "true" to allow more than the default
+          Java heap limit (32Mb on Nexus S, 48Mb on Xoom). -->
+       <application android:extractNativeLibs="false" android:name="{% block application_name %}org.chromium.chrome.browser.base.SplitChromeApplication{% endblock %}"
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+index 5703714..6644904 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+@@ -98,6 +98,7 @@ import org.chromium.chrome.browser.actor.background_tabs.ActorTabStateHelper;
+ import org.chromium.chrome.browser.actor.foreground_service.ActorForegroundServiceController;
+ import org.chromium.chrome.browser.actor.notifications.ActorNotificationService;
+ import org.chromium.chrome.browser.app.ChromeActivity;
++import org.chromium.chrome.browser.inzy.DefaultBrowserPrompt;
+ import org.chromium.chrome.browser.inzy.InzyController;
+ import org.chromium.chrome.browser.common.ChromeIsolatedWorldIds;
+ import org.chromium.chrome.browser.app.appmenu.AppMenuPropertiesDelegateImpl;
+@@ -678,6 +679,33 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+     private TabModelSelectorBase mTabModelSelector;
+     private @Nullable TabModelSelectorObserver mTabModelSelectorObserver;
+     private @Nullable TabModelSelectorTabObserver mNavigationFinishedObserver;
++    private @Nullable DefaultBrowserPrompt mDefaultPrompt;
++
++    private boolean inzyRegularTabVisible() {
++        Tab tab = getActivityTab();
++        return tab != null && !tab.isOffTheRecord() && !tab.isHidden() && !isInOverviewMode();
++    }
++
++    private boolean inzyCanInterrupt() {
++        var dialogs = getModalDialogManager();
++        View focus = getCurrentFocus();
++        return dialogs != null && !dialogs.isShowing()
++                && !getFullscreenManager().getPersistentFullscreenMode()
++                && (focus == null || !focus.onCheckIsTextEditor());
++    }
++
++    @Override
++    public void onUserInteraction() {
++        super.onUserInteraction();
++        if (mDefaultPrompt != null) mDefaultPrompt.interact();
++    }
++
++    @Override
++    public void onWindowFocusChanged(boolean hasFocus) {
++        super.onWindowFocusChanged(hasFocus);
++        if (!hasFocus && mDefaultPrompt != null) mDefaultPrompt.pause();
++    }
++
+     private @Nullable InzyController mInzy;
+ 
+     private InzyController inzy() {
+@@ -1870,6 +1898,8 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+         }
+ 
+         super.onResumeWithNative();
++        mDefaultPrompt = new DefaultBrowserPrompt(
++                this, this::inzyRegularTabVisible, this::inzyCanInterrupt);
+ 
+         DefaultBrowserPromoUtils.getInstance().maybeRecordDeepLinkOutcome();
+ 
+@@ -1917,6 +1947,10 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+ 
+     @Override
+     public void onPauseWithNative() {
++        if (mDefaultPrompt != null) {
++            mDefaultPrompt.hide();
++            mDefaultPrompt = null;
++        }
+         mTabModelSelector.commitAllTabClosures();
+ 
+         if (!ChromeFeatureList.isEnabled(ChromeFeatureList.UMA_SESSION_CORRECTNESS_FIXES)
+@@ -4169,6 +4203,7 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+ 
+                     @Override
+                     public void onHidden(Tab tab, int type) {
++                        if (mDefaultPrompt != null) mDefaultPrompt.hide();
+                         inzy().hide();
+                     }
+ 
+@@ -5840,6 +5875,10 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+             mCallbackController = null;
+         }
+ 
++        if (mDefaultPrompt != null) {
++            mDefaultPrompt.hide();
++            mDefaultPrompt = null;
++        }
+         if (mInzy != null) {
+             mInzy.destroy();
+             mInzy = null;

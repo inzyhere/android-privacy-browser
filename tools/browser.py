@@ -328,6 +328,8 @@ def validate(src):
          "if (InzySettings.quickClearEnabled(mContext))"),
         ("chrome/browser/quick_delete/android/java/src/org/chromium/chrome/browser/quick_delete/"
          "QuickDeleteController.java", "onBrowsingDataDeletionFinished(TimePeriod.LAST_15_MINUTES, false)"),
+        (android_java + "ChromeTabbedActivity.java", "mDefaultPrompt.interact();"),
+        (android_java + "ChromeTabbedActivity.java", "this::inzyRegularTabVisible, this::inzyCanInterrupt"),
         (android_java + "settings/MainSettings.java", "InzySettings.safety("),
         (android_java + "settings/MainSettings.java", "new ImportTarget(getProfile())"),
         (android_java + "settings/MainSettings.java", "InzySettings.requestDefaultBrowser(activity)"),
