@@ -1,3 +1,31 @@
+diff --git a/base/allocator/partition_alloc_features.cc b/base/allocator/partition_alloc_features.cc
+index a4c9eaf..f8779e5 100644
+--- a/base/allocator/partition_alloc_features.cc
++++ b/base/allocator/partition_alloc_features.cc
+@@ -248,14 +248,23 @@ constexpr FeatureParam<MemoryTaggingEnabledProcesses>::Option
+ constinit const FeatureParam<MemoryTaggingEnabledProcesses>
+     kMemoryTaggingEnabledProcessesParam{
+         &kPartitionAllocMemoryTagging, kPAFeatureEnabledProcessesStr,
++#if PA_BUILDFLAG(USE_FULL_MTE)
+         MemoryTaggingEnabledProcesses::kAllProcesses,
++#else
++        MemoryTaggingEnabledProcesses::kNonRenderer,
++#endif
+         &kMemoryTaggingEnabledProcessesOptions};
+ 
+ BASE_FEATURE(kKillPartitionAllocMemoryTagging, FEATURE_DISABLED_BY_DEFAULT);
+ 
+ BASE_EXPORT BASE_DECLARE_FEATURE(kPartitionAllocPermissiveMte);
+ BASE_FEATURE(kPartitionAllocPermissiveMte,
++#if PA_BUILDFLAG(USE_FULL_MTE)
++             // We want to actually crash if USE_FULL_MTE is enabled.
+              FEATURE_DISABLED_BY_DEFAULT
++#else
++             FEATURE_ENABLED_BY_DEFAULT
++#endif
+ );
+ 
+ BASE_FEATURE(kAsanBrpDereferenceCheck, FEATURE_ENABLED_BY_DEFAULT);
 diff --git a/build/config/android/rules.gni b/build/config/android/rules.gni
 index 4a0d38b..684f09b 100644
 --- a/build/config/android/rules.gni
@@ -65,7 +93,7 @@ diff --git a/chrome/browser/chrome_browser_field_trials.cc b/chrome/browser/chro
 index ff54991..8a648ec 100644
 --- a/chrome/browser/chrome_browser_field_trials.cc
 +++ b/chrome/browser/chrome_browser_field_trials.cc
-@@ -139,248 +139,14 @@ void ChromeBrowserFieldTrials::RegisterFeatureOverrides(
+@@ -139,248 +139,13 @@ void ChromeBrowserFieldTrials::RegisterFeatureOverrides(
  
  #if BUILDFLAG(IS_ANDROID)
  #if BUILDFLAG(IS_DESKTOP_ANDROID)
@@ -166,10 +194,11 @@ index ff54991..8a648ec 100644
 -  // Enable site-per-process by default for desktop platforms.
 -  // TODO(crbug.com/453856709): Remove when we determine how to ensure
 -  // SitePerProcess is enabled for all necessary or eligible Android devices.
-+  // The desktop build supplies extensions. Keep Android phone UI, GPU checks
-+  // and tab lifecycle, without desktop assistant or account experiments.
++  // The desktop build supplies extensions. Keep Android phone UI, GPU checks,
++  // memory-threshold isolation safeguards and tab lifecycle, without desktop
++  // assistant, account or Landlock GPU sandbox experiments (whose policy
++  // hardcodes /data/cache/com.android.chrome and omits phone paths).
 +  feature_overrides.EnableFeature(chrome::android::kSubmenusInAppMenu);
-+  feature_overrides.EnableFeature(sandbox::policy::features::kAndroidGpuSandbox);
    feature_overrides.EnableFeature(::features::kSitePerProcess);
 -
 -  // Enable sandboxed process service limit for desktop platforms.
@@ -185,8 +214,8 @@ index ff54991..8a648ec 100644
 -  // TODO(crbug.com/454695278): Find a different way to disable the site
 -  // isolation memory thresholds on Android desktop.
 +  feature_overrides.EnableFeature(features::kSandboxedProcessServiceLimitOnAndroid);
-   feature_overrides.DisableFeature(
-       site_isolation::features::kSiteIsolationEnableMemoryThresholdAndroid);
+-  feature_overrides.DisableFeature(
+-      site_isolation::features::kSiteIsolationEnableMemoryThresholdAndroid);
 -
 -  // Enable all tabs to have WebContents at all times for desktop platforms.
 -  // TODO(crbug.com/448420873): Remove once we enable this feature for all form
@@ -465,12 +494,13 @@ diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/brow
 index 5c44a56..13d1325 100644
 --- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
 +++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
-@@ -1702,6 +1702,14 @@ public class ToolbarPhone extends ToolbarLayout
+@@ -1702,6 +1702,15 @@ public class ToolbarPhone extends ToolbarLayout
              canvas.restore();
          }
  
 +        View extensions = findViewById(R.id.extensions_toolbar_container);
-+        if (extensions != null && extensions.getVisibility() == View.VISIBLE) {
++        if (extensions != null && extensions.getVisibility() == View.VISIBLE
++                && extensions.getWidth() != 0) {
 +            canvas.save();
 +            ViewUtils.translateCanvasToView(mToolbarButtonsContainer, extensions, canvas);
 +            extensions.draw(canvas);

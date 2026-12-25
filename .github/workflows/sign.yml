@@ -73,7 +73,7 @@ jobs:
           key="$(mktemp "$RUNNER_TEMP/inzy.XXXXXX")"
           trap 'rm -f "$key"' EXIT
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$key"
-          "$BUILD_TOOLS/apksigner" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" \
+          "$BUILD_TOOLS/apksigner" sign --alignment-preserved true --ks "$key" --ks-key-alias "$KEY_ALIAS" \
             --ks-pass env:KEYSTORE_PASS --key-pass env:KEY_PASS \
             --out Inzy-arm64.apk candidate/Inzy-arm64.apk
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs Inzy-arm64.apk > certs
