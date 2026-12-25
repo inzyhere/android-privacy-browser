@@ -98,7 +98,7 @@ index d2fe70c..318a17c 100644
  import org.chromium.chrome.browser.app.appmenu.AppMenuPropertiesDelegateImpl;
  import org.chromium.chrome.browser.app.metrics.LaunchCauseMetrics;
  import org.chromium.chrome.browser.app.metrics.TabbedActivityLaunchCauseMetrics;
-@@ -675,6 +677,72 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+@@ -675,6 +677,81 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
      private TabModelSelectorBase mTabModelSelector;
      private @Nullable TabModelSelectorObserver mTabModelSelectorObserver;
      private @Nullable TabModelSelectorTabObserver mNavigationFinishedObserver;
@@ -132,17 +132,26 @@ index d2fe70c..318a17c 100644
 +                            tab.getProfile(), ContentSettingsType.ADS, url, url) != ContentSetting.ALLOW;
 +                }
 +
-+                public void script(String expected, String code, boolean user,
++                public boolean script(String expected, String code, boolean user,
 +                        java.util.function.Consumer<String> callback) {
++                    if (expected == null || !expected.startsWith("https://")) return false;
 +                    Tab tab = getActivityTab();
 +                    WebContents contents = tab == null ? null : tab.getWebContents();
-+                    if (contents == null || contents.isDestroyed()
-+                            || !expected.equals(contents.getLastCommittedUrl().getSpec())
-+                            || !expected.startsWith("https://")) return;
-+                    contents.getMainFrame().executeJavaScriptInIsolatedWorld(code,
++                    var frame = contents == null || contents.isDestroyed()
++                            ? null : contents.getMainFrame();
++                    if (frame == null
++                            || frame.getLifecycleState()
++                                    != org.chromium.content_public.browser.LifecycleState.ACTIVE
++                            || !expected.equals(contents.getLastCommittedUrl().getSpec())) {
++                        return false;
++                    }
++                    GURL frameUrl = frame.getLastCommittedURL();
++                    if (frameUrl == null || !expected.equals(frameUrl.getSpec())) return false;
++                    frame.executeJavaScriptInIsolatedWorld(code,
 +                            user ? ChromeIsolatedWorldIds.ISOLATED_WORLD_ID_INZY_USER
 +                                 : ChromeIsolatedWorldIds.ISOLATED_WORLD_ID_INZY_PAGE,
 +                            value -> callback.accept(value));
++                    return true;
 +                }
 +
 +                public boolean pick(Intent intent, java.util.function.Consumer<android.net.Uri> result) {
@@ -314,15 +323,19 @@ index 31f8c30..5772c77 100644
      @CalledByNative
      @Deprecated
      @Override
-@@ -1078,6 +1083,24 @@ class TabImpl implements Tab {
-                         TabLoadStatus.DEFAULT_PAGE_LOAD, /* navigationHandle= */ null);
+@@ -1093,7 +1098,27 @@ class TabImpl implements Tab {
+                 return handleJavaCrash();
              }
  
-+            if (params.getPostData() == null && !params.getIsRendererInitiated()
+             ensureValidForLoadUrl();
++
++            if (!isDestroyed() && mProfile.isNativeInitialized()
++                    && params.getPostData() == null && !params.getIsRendererInitiated()
 +                    && params.getExtraHeaders() == null && params.getVerbatimHeaders() == null) {
 +                String original = params.getUrl();
-+                String cleaned = org.chromium.chrome.browser.inzy.Navigation.clean(original);
-+                if (!cleaned.equals(original)) {
++                String cleaned = original == null ? null
++                        : org.chromium.chrome.browser.inzy.Navigation.clean(original);
++                if (cleaned != null && !cleaned.equals(original)) {
 +                    GURL destination = new GURL(original);
 +                    if (destination.isValid()
 +                            && org.chromium.chrome.browser.inzy.InzyController.cleanLinks(getContext())
@@ -335,10 +348,9 @@ index 31f8c30..5772c77 100644
 +                    }
 +                }
 +            }
-+
-             // Call getPdfInfoAndUpdateLoadUrl(params) unconditionally so params.setIsPdf(true) is
-             // set even when a previous native page commit is pending.
-             PdfInfo pdfInfo = getPdfInfoAndUpdateLoadUrl(params);
+ 
+             // TODO(crbug.com/40549331): Don't fix up all URLs. Documentation on
+             // FixupURL explicitly says not to use it on URLs coming from untrustworthy
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
 index 7018565..0453c42 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
