@@ -41,7 +41,7 @@ public final class InzyController {
         String title();
         boolean privateTab();
         boolean filtered();
-        void script(String expected, String code, boolean user, Consumer<String> result);
+        boolean script(String expected, String code, boolean user, Consumer<String> result);
         boolean pick(Intent intent, Consumer<Uri> result);
         void navigate(String address);
         void reload();
@@ -51,6 +51,14 @@ public final class InzyController {
     private static final int READ = Intent.FLAG_GRANT_READ_URI_PERMISSION;
     private static final int WRITE = Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
     private static final int PERSIST = Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION;
+    private static final String MEDIA_PROBE =
+            "(() => { const s=new Set(); let p=false,c=0;"
+            + " const a=u=>{if(u&&u.length<=8192&&s.size<32)s.add(u);};"
+            + " for (const v of document.querySelectorAll('video')) {"
+            + " if (v.mediaKeys){p=true;continue;} if (v.srcObject||++c>16) continue;"
+            + " a(v.currentSrc); a(v.src);"
+            + " for (const x of v.querySelectorAll('source[src]')){if(s.size===32)break;a(x.src);}"
+            + " } return {protectedMedia:p,urls:[...s]}; })()";
     private final Activity activity;
     private final Host host;
     private final int videoId;
@@ -62,6 +70,7 @@ public final class InzyController {
 
     private static final class Page {
         final Map<String, String> media = new LinkedHashMap<>();
+        String pendingUrl = "";
         boolean applied;
         boolean protectedMedia;
     }
@@ -167,12 +176,17 @@ public final class InzyController {
         if (origin.isEmpty()) { hide(); return; }
         Page page = pages.computeIfAbsent(tab, key -> new Page());
         button(page);
+        if (page.protectedMedia || url.equals(page.pendingUrl)) return;
         boolean allowed = host.filtered();
         boolean first = !page.applied;
-        String code = PageTools.inspect(first && allowed && prefs.getBoolean("cosmetic", true),
-                first && allowed && prefs.getBoolean("consent", false),
-                first && allowed && prefs.getBoolean("strict", false));
-        host.script(url, code, false, result -> {
+        String code = first
+                ? PageTools.inspect(allowed && prefs.getBoolean("cosmetic", true),
+                        allowed && prefs.getBoolean("consent", false),
+                        allowed && prefs.getBoolean("strict", false))
+                : MEDIA_PROBE;
+        page.pendingUrl = url;
+        if (!host.script(url, code, false, result -> {
+            if (url.equals(page.pendingUrl)) page.pendingUrl = "";
             if (!active(page) || !url.equals(host.page())) return;
             try {
                 JSONObject probe = new JSONObject(result);
@@ -184,7 +198,9 @@ public final class InzyController {
                 page.applied = true;
                 for (int i = 0; i < Math.min(32, urls.length()); ++i) candidate(tab, urls.optString(i), "");
             } catch (Exception ignored) {}
-        });
+        })) {
+            if (url.equals(page.pendingUrl)) page.pendingUrl = "";
+        }
         if (!host.privateTab()) {
             String script = prefs.getString("script." + origin, "");
             if (!script.isEmpty()) {
@@ -234,7 +250,7 @@ public final class InzyController {
 
     private void reader() {
         Page page = pages.get(host.tab());
-        host.script(host.page(), "(() => (document.querySelector('article, main, [role=main]')"
+        if (!host.script(host.page(), "(() => (document.querySelector('article, main, [role=main]')"
                 + " || document.body)?.innerText.slice(0,200000))()", false, result -> {
             if (!active(page)) return;
             try {
@@ -246,7 +262,9 @@ public final class InzyController {
                 }
             } catch (Exception ignored) {}
             toast("No readable article found");
-        });
+        })) {
+            toast("No readable article found");
+        }
     }
 
     private void scriptPermissions() {
@@ -341,7 +359,7 @@ public final class InzyController {
     private void videos(Page page) {
         if (!active(page)) { toast("Wait for the page to finish loading"); return; }
         // MediaKeys can be attached after the original document probe.
-        host.script(host.page(), "Array.from(document.querySelectorAll('video')).some(v => !!v.mediaKeys)",
+        if (!host.script(host.page(), "Array.from(document.querySelectorAll('video')).some(v => !!v.mediaKeys)",
                 false, value -> {
                     if (!active(page)) return;
                     if ("true".equals(value)) excludeProtected(page);
@@ -352,7 +370,9 @@ public final class InzyController {
                     } else if ("false".equals(value)) {
                         listVideos(page);
                     } else toast("Unable to verify this video");
-                });
+                })) {
+            toast("Unable to verify this video");
+        }
     }
 
     private void listVideos(Page page) {
@@ -441,9 +461,11 @@ public final class InzyController {
                         + " || (all.length===1 ? all[0] : null);"
                         + "if(!v) return false;v.controls=true;v.scrollIntoView({block:'center'});"
                         + "v.play().catch(()=>{});return true;})()";
-                host.script(host.page(), script, false, result -> {
+                if (!host.script(host.page(), script, false, result -> {
                     if (active(page) && !"true".equals(result)) toast("No matching player on page");
-                });
+                })) {
+                    toast("No matching player on page");
+                }
             }
         });
     }
