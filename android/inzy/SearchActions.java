@@ -89,13 +89,15 @@ public final class SearchActions {
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         input.setFilters(new InputFilter[] {new InputFilter.LengthFilter(SearchRequest.MAX_QUERY)});
-        int inset = Math.round(20 * activity.getResources().getDisplayMetrics().density);
+        float density = activity.getResources().getDisplayMetrics().density;
+        input.setMinHeight(Math.round(48 * density));
+        int inset = Math.round(16 * density);
         AlertDialog prompt = new AlertDialog.Builder(activity)
                 .setTitle("Google AI Mode")
                 .setMessage("Your question goes to Google when you search.")
                 .setPositiveButton("Search", null)
                 .setNegativeButton("Cancel", null).create();
-        prompt.setView(input, inset, 0, inset, 0);
+        prompt.setView(input, inset, Math.round(8 * density), inset, 0);
         prompt.setOnDismissListener(d -> dialog = null);
         dialog = prompt;
         input.requestFocus();

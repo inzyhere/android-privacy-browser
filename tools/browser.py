@@ -284,13 +284,20 @@ def validate_preferences(path, expected):
                 "DevTools must be controlled by the explicit opt-in switch")
 
 
+SEARCH_ACTIONS_LAYOUT = "chrome/android/java/res/layout/inzy_search_actions.xml"
+SUGGESTIONS_CONTAINER = "chrome/browser/ui/android/omnibox/java/res/layout/suggestions_result_container.xml"
+TOOLBAR_PHONE_LAYOUT = "chrome/browser/ui/android/toolbar/java/res/layout/toolbar_phone.xml"
+THEMES_TEMPLATE = "components/browser_ui/theme/android/templates/res/values/themes.xml"
+
+
 def compile_settings(src):
     binary = os.environ.get("AAPT2")
     if not binary:
         candidates = (Path(os.environ.get("ANDROID_HOME", "/nonexistent")) / "build-tools").glob("*/aapt2")
         binary = next(iter(sorted(candidates, reverse=True)), None)
     require(binary, "Set AAPT2 or install Android SDK Build Tools under ANDROID_HOME")
-    files = [*SETTINGS, "chrome/android/java/res/values/ids.xml", NEW_TAB_LAYOUT]
+    files = [*SETTINGS, "chrome/android/java/res/values/ids.xml", NEW_TAB_LAYOUT,
+             SEARCH_ACTIONS_LAYOUT, SUGGESTIONS_CONTAINER, TOOLBAR_PHONE_LAYOUT]
     files.extend(sorted((src / "chrome/android/java/res/drawable").glob("inzy_*.xml")))
     with tempfile.TemporaryDirectory() as dest:
         subprocess.run([binary, "compile", *(src / name for name in files), "-o", dest], check=True)
@@ -300,17 +307,28 @@ def compile_settings(src):
 
 def validate_search_actions(src):
     android = "{http://schemas.android.com/apk/res/android}"
-    layout = ElementTree.parse(src / NEW_TAB_LAYOUT)
-    row = layout.find(f".//*[@{android}id='@+id/inzy_search_actions']")
-    require(row is not None and row.get(android + "visibility") == "gone",
+    container = ElementTree.parse(src / SUGGESTIONS_CONTAINER)
+    slot = container.find(f".//*[@{android}id='@+id/inzy_search_actions_slot']")
+    require(slot is not None and slot.get(android + "visibility") == "gone",
+            "Search actions slot must be hidden until a regular tab focuses the search bar")
+    layout = ElementTree.parse(src / SEARCH_ACTIONS_LAYOUT)
+    row = layout.getroot()
+    require(row is not None and row.get(android + "id") == "@+id/inzy_search_actions"
+            and row.get(android + "visibility") == "gone",
             "Search actions must be hidden until a regular tab is available")
-    buttons = [v for v in row.iter() if v.tag in {"Button", "ImageButton"}]
+    buttons = [v for v in row.iter() if v.tag in {
+        "Button", "ImageButton", "androidx.appcompat.widget.AppCompatButton",
+    }]
     require(sorted(v.get(android + "id", "") for v in buttons) ==
-            [f"@+id/inzy_{key}" for key in ("ai_mode", "chat", "lens", "voice")],
+            [f"@+id/inzy_{key}" for key in ("ai_mode", "chat", "lens")],
             "Missing or duplicate search action")
-    require(all(v.tag in {"HorizontalScrollView", "LinearLayout", "Button", "ImageButton"}
-                for v in row.iter()), "Unexpected input on the new tab page")
+    require(all(v.tag in {
+        "LinearLayout", "HorizontalScrollView", "View",
+        "Button", "ImageButton", "androidx.appcompat.widget.AppCompatButton",
+    } for v in row.iter()), "Unexpected input in search actions")
     resources = (src / "chrome/android/chrome_java_resources.gni").read_text()
+    require('"java/res/layout/inzy_search_actions.xml"' in resources,
+            "Unpackaged search actions layout")
     for button in buttons:
         require(button.get(android + "text") or button.get(android + "contentDescription"),
                 "Missing search button label")
@@ -342,11 +360,37 @@ def validate(src):
          "kSettingsSearchCollapsibleSearchBox, base::FEATURE_ENABLED_BY_DEFAULT"),
         ("chrome/browser/flags/android/chrome_feature_list.cc",
          "kUseWebUiNtpAndroid, base::FEATURE_DISABLED_BY_DEFAULT"),
-        (android_java + "ntp/NewTabPageCoordinator.java", "initializeInzySearch();"),
-        (android_java + "ntp/NewTabPageCoordinator.java", "if (mProfile.isOffTheRecord() || mTab.isOffTheRecord()) return;"),
-        (android_java + "ntp/NewTabPageCoordinator.java", "LoadUrlParams.createLoadHttpPostParams(url, body)"),
-        (android_java + "ntp/NewTabPageCoordinator.java", "/* beginVoiceSearch= */ true,"),
-        (android_java + "ntp/NewTabPageCoordinator.java", "mInzySearch.destroy();"),
+        (android_java + "ChromeTabbedActivity.java", "initInzySearchActions();"),
+        (android_java + "ChromeTabbedActivity.java", "if (!hasFocus || tab == null || tab.isOffTheRecord()"),
+        (android_java + "ChromeTabbedActivity.java", "LoadUrlParams.createLoadHttpPostParams(url, body)"),
+        (android_java + "ChromeTabbedActivity.java", "mInzySearch.destroy();"),
+        (android_java + "ChromeTabbedActivity.java",
+         "protected boolean shouldApplyDynamicColors() {\n        return false;"),
+        (android_java + "ChromeBaseAppCompatActivity.java",
+         "protected boolean shouldApplyDynamicColors() {\n        return false;"),
+        ("chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/home_button/HomeButton.java",
+         "super.setVisibility(GONE);"),
+        ("chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java",
+         "private boolean shouldShowBackButtonOutside() {\n        return false;"),
+        ("chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/OptionalBrowsingModeButtonController.java",
+         "private void showHighestPrecedenceOptionalButton() {\n        hideCurrentOptionalButton();"),
+        ("chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarMediator.java",
+         "boolean shouldShowLensButton() {\n        // Lens lives in the search bar dropdown instead of duplicating inside the bar.\n        return false;"),
+        ("chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarMediator.java",
+         "|| !mIsTablet"),
+        ("chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/AutocompleteCoordinator.java",
+         "setSearchActionsSlotObserver("),
+        ("chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/SuggestionListViewBinder.java",
+         "R.id.inzy_search_actions_slot"),
+        (THEMES_TEMPLATE, "#E5092A"),
+        (THEMES_TEMPLATE, "#0C0F14"),
+        (THEMES_TEMPLATE, "#2B3036"),
+        (THEMES_TEMPLATE, "#F1F2F6"),
+        (THEMES_TEMPLATE, "#1E1E1E"),
+        (THEMES_TEMPLATE, "#F5F5F5"),
+        (THEMES_TEMPLATE, '<item name="elevationOverlayEnabled">false</item>'),
+        ("components/browser_ui/widget/android/java/res/values/colors.xml", "#F1F2F6"),
+        ("components/browser_ui/widget/android/java/res/values-night/colors.xml", "#2B3036"),
         (android_java + "ntp/NewTabPageCoordinator.java",
          "public void showHomeSurfaceUiOnNtp(@Nullable Tab mostRecentTab) {}"),
         ("components/omnibox/common/android/java/src/org/chromium/components/omnibox/OmniboxFeatures.java",
@@ -413,20 +457,23 @@ def validate(src):
          "MemoryTaggingEnabledProcesses::kNonRenderer"),
         ("base/allocator/partition_alloc_features.cc",
          "BASE_FEATURE(kPartitionAllocPermissiveMte,\n#if PA_BUILDFLAG(USE_FULL_MTE)"),
-        ("chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java",
-         "extensions.getWidth() != 0"),
         (android_java + "ChromeTabbedActivity.java", "LifecycleState.ACTIVE"),
         (android_java + "tab/TabImpl.java", "if (!isDestroyed() && mProfile.isNativeInitialized()"),
     ]:
         require(anchor in (src / name).read_text(), f"Missing {anchor} in {name}")
     for name, forbidden in [
         (android_java + "ntp/NewTabPageCoordinator.java", "initializeHomeModules();"),
+        (android_java + "ntp/NewTabPageCoordinator.java", "initializeInzySearch();"),
         (android_java + "ntp/NewTabPageCoordinator.java", "maybeTriggerCustomizationBottomSheet();"),
         (android_java + "ntp/NewTabPageCoordinator.java", "initializeLogoCoordinator();"),
+        (TOOLBAR_PHONE_LAYOUT, "extensions_toolbar_container_stub"),
+        ("chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java",
+         "extensions_toolbar_container"),
         ("chrome/browser/chrome_browser_field_trials.cc",
          "feature_overrides.EnableFeature(sandbox::policy::features::kAndroidGpuSandbox);"),
         ("chrome/browser/chrome_browser_field_trials.cc",
          "site_isolation::features::kSiteIsolationEnableMemoryThresholdAndroid"),
+        (NEW_TAB_LAYOUT, "inzy_search_actions"),
         (NEW_TAB_LAYOUT, "inzy_private"),
         (NEW_TAB_LAYOUT, "inzy_bookmarks"),
         (NEW_TAB_LAYOUT, "@mipmap/app_icon"),
@@ -436,9 +483,11 @@ def validate(src):
     ]:
         require(forbidden not in (src / name).read_text(), f"Unexpected {forbidden} in {name}")
     validate_search_actions(src)
-    for file in ["java/res/layout/new_tab_page_layout.xml", "java/res/values/ids.xml",
+    for file in ["java/res/layout/new_tab_page_layout.xml", "java/res/layout/inzy_search_actions.xml",
+                 "java/res/values/ids.xml",
                  "java/res_vanadium_base/drawable/themed_app_icon.xml",
                  "java/res_vanadium_base/values/channel_constants.xml",
+                 "../browser/ui/android/omnibox/java/res/layout/suggestions_result_container.xml",
                  "../browser/ui/android/toolbar/java/res/layout/toolbar_phone.xml"]:
         ElementTree.parse(src / "chrome/android" / file)
 

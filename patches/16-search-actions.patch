@@ -1,19 +1,3 @@
-diff --git a/chrome/android/chrome_java_resources.gni b/chrome/android/chrome_java_resources.gni
-index e4aec7d..a565579 100644
---- a/chrome/android/chrome_java_resources.gni
-+++ b/chrome/android/chrome_java_resources.gni
-@@ -362,6 +362,11 @@ chrome_java_resources = [
-   "java/res/drawable/improved_bookmark_save_flow_single_pane_background.xml",
-   "java/res/drawable/incognito_history_placeholder_image.xml",
-   "java/res/drawable/incognito_indicator_background.xml",
-+  "java/res/drawable/inzy_ai.xml",
-+  "java/res/drawable/inzy_chat.xml",
-+  "java/res/drawable/inzy_lens.xml",
-+  "java/res/drawable/inzy_search_chip.xml",
-+  "java/res/drawable/inzy_voice.xml",
-   "java/res/drawable/lens_camera_icon.xml",
-   "java/res/drawable/long_screenshot.xml",
-   "java/res/drawable/material_ic_check_24dp.xml",
 diff --git a/chrome/android/chrome_java_sources.gni b/chrome/android/chrome_java_sources.gni
 index 8da47da..180b87b 100644
 --- a/chrome/android/chrome_java_sources.gni
@@ -84,22 +68,6 @@ index 0000000..cf1a4f3
 +    <path android:fillColor="#FF000000"
 +        android:pathData="M8,12a4,4 0,1 1,8 0a4,4 0,1 1,-8 0M16,18.5a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0" />
 +</vector>
-diff --git a/chrome/android/java/res/drawable/inzy_search_chip.xml b/chrome/android/java/res/drawable/inzy_search_chip.xml
-new file mode 100644
-index 0000000..b49928e
---- /dev/null
-+++ b/chrome/android/java/res/drawable/inzy_search_chip.xml
-@@ -0,0 +1,10 @@
-+<?xml version="1.0" encoding="utf-8"?>
-+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
-+    android:color="?android:attr/colorControlHighlight">
-+    <item>
-+        <shape>
-+            <corners android:radius="40dp" />
-+            <solid android:color="?android:attr/colorControlHighlight" />
-+        </shape>
-+    </item>
-+</ripple>
 diff --git a/chrome/android/java/res/drawable/inzy_voice.xml b/chrome/android/java/res/drawable/inzy_voice.xml
 new file mode 100644
 index 0000000..4cffeca
@@ -114,202 +82,6 @@ index 0000000..4cffeca
 +    <path android:strokeColor="#FF000000" android:strokeWidth="2" android:strokeLineCap="round"
 +        android:pathData="M5,11a7,7 0,0 0,14 0M12,18v3" />
 +</vector>
-diff --git a/chrome/android/java/res/layout/new_tab_page_layout.xml b/chrome/android/java/res/layout/new_tab_page_layout.xml
-index da618ee..560ff16 100644
---- a/chrome/android/java/res/layout/new_tab_page_layout.xml
-+++ b/chrome/android/java/res/layout/new_tab_page_layout.xml
-@@ -32,6 +32,75 @@ found in the LICENSE file.
-         android:layout_width="match_parent"
-         android:layout_height="wrap_content" />
- 
-+    <!-- Scroll only when large fonts or a narrow window need extra room. -->
-+    <HorizontalScrollView
-+        android:id="@+id/inzy_search_actions"
-+        android:layout_width="wrap_content"
-+        android:layout_height="wrap_content"
-+        android:layout_marginTop="16dp"
-+        android:scrollbars="none"
-+        android:visibility="gone">
-+        <LinearLayout
-+            android:layout_width="wrap_content"
-+            android:layout_height="wrap_content"
-+            android:paddingHorizontal="8dp"
-+            android:gravity="center_vertical"
-+            android:orientation="horizontal">
-+            <Button
-+                android:id="@+id/inzy_ai_mode"
-+                android:layout_width="wrap_content"
-+                android:layout_height="wrap_content"
-+                android:minHeight="48dp"
-+                android:minWidth="48dp"
-+                android:layout_marginHorizontal="3dp"
-+                android:paddingHorizontal="12dp"
-+                android:drawableStart="@drawable/inzy_ai"
-+                android:drawableTint="?android:attr/textColorPrimary"
-+                android:drawablePadding="6dp"
-+                android:background="@drawable/inzy_search_chip"
-+                android:stateListAnimator="@null"
-+                android:textAllCaps="false"
-+                android:textColor="?android:attr/textColorPrimary"
-+                android:text="@string/inzy_ai_mode" />
-+            <ImageButton
-+                android:id="@+id/inzy_voice"
-+                android:layout_width="48dp"
-+                android:layout_height="48dp"
-+                android:layout_marginHorizontal="3dp"
-+                android:src="@drawable/inzy_voice"
-+                android:tint="?android:attr/textColorPrimary"
-+                android:background="@drawable/inzy_search_chip"
-+                android:tooltipText="@string/inzy_voice"
-+                android:contentDescription="@string/inzy_voice" />
-+            <ImageButton
-+                android:id="@+id/inzy_lens"
-+                android:layout_width="48dp"
-+                android:layout_height="48dp"
-+                android:layout_marginHorizontal="3dp"
-+                android:src="@drawable/inzy_lens"
-+                android:tint="?android:attr/textColorPrimary"
-+                android:background="@drawable/inzy_search_chip"
-+                android:tooltipText="@string/inzy_lens"
-+                android:contentDescription="@string/inzy_lens" />
-+            <Button
-+                android:id="@+id/inzy_chat"
-+                android:layout_width="wrap_content"
-+                android:layout_height="wrap_content"
-+                android:minHeight="48dp"
-+                android:minWidth="48dp"
-+                android:layout_marginHorizontal="3dp"
-+                android:paddingHorizontal="12dp"
-+                android:drawableStart="@drawable/inzy_chat"
-+                android:drawableTint="?android:attr/textColorPrimary"
-+                android:drawablePadding="6dp"
-+                android:background="@drawable/inzy_search_chip"
-+                android:stateListAnimator="@null"
-+                android:textAllCaps="false"
-+                android:textColor="?android:attr/textColorPrimary"
-+                android:text="@string/inzy_chat" />
-+        </LinearLayout>
-+    </HorizontalScrollView>
-+
-     <!-- Composeplate / "AI Mode" -->
-     <ViewStub
-         android:id="@+id/composeplate_view_stub"
-diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java
-index 906a1e1..8141edc 100644
---- a/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java
-+++ b/chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageCoordinator.java
-@@ -47,7 +47,9 @@ import org.chromium.chrome.browser.feed.FeedStreamViewResizerUtils;
- import org.chromium.chrome.browser.feed.FeedSurfaceScrollDelegate;
- import org.chromium.chrome.browser.flags.ChromeFeatureList;
- import org.chromium.chrome.browser.incognito.IncognitoUtils;
-+import org.chromium.chrome.browser.inzy.SearchActions;
- import org.chromium.chrome.browser.lens.LensEntryPoint;
-+import org.chromium.chrome.browser.lens.LensPolicyUtils;
- import org.chromium.chrome.browser.lens.LensMetrics;
- import org.chromium.chrome.browser.lifecycle.ActivityLifecycleDispatcher;
- import org.chromium.chrome.browser.logo.LogoBridge.Logo;
-@@ -137,6 +139,7 @@ public class NewTabPageCoordinator implements ModuleDelegateHost {
-     // Counts of the number of NTPs have been visible to users.
-     private static int sCount;
- 
-+    private @Nullable SearchActions mInzySearch;
-     private final NewTabPageManager mManager;
-     private final Activity mActivity;
-     private final NewTabPageLayout mNewTabPageLayout;
-@@ -479,7 +482,7 @@ public class NewTabPageCoordinator implements ModuleDelegateHost {
-             initializeComposeplate();
-         }
- 
--        // Keep the start surface limited to local history tiles.
-+        initializeInzySearch();
- 
-         // This should be called after both mNtpSearchBox and mComposeplateCoordinator are
-         // initialized.
-@@ -603,6 +606,73 @@ public class NewTabPageCoordinator implements ModuleDelegateHost {
-                 || OmniboxCapabilities.isDesktopPlatform();
-     }
- 
-+    private void initializeInzySearch() {
-+        if (mProfile.isOffTheRecord() || mTab.isOffTheRecord()) return;
-+        SearchActions.Host host = new SearchActions.Host() {
-+            @Override
-+            public boolean current() {
-+                return mManager.isCurrentPage() && !mTab.isOffTheRecord();
-+            }
-+
-+            @Override
-+            public boolean aiAllowed() {
-+                return ComposeplateUtils.isEnabledByPolicy(mProfile);
-+            }
-+
-+            @Override
-+            public boolean lensAllowed() {
-+                return LensPolicyUtils.getLensCameraAssistedSearchEnabledForEnterprise();
-+            }
-+
-+            @Override
-+            public boolean voice() {
-+                if (!mManager.isVoiceSearchEnabled()) return false;
-+                mManager.focusSearchBox(
-+                        /* beginVoiceSearch= */ true,
-+                        AutocompleteRequestType.SEARCH,
-+                        OmniboxFocusReason.FAKE_BOX_TAP,
-+                        /* pastedText= */ null);
-+                return true;
-+            }
-+
-+            @Override
-+            public boolean pick(android.content.Intent intent, java.util.function.Consumer<android.net.Uri> result) {
-+                return mWindowAndroid.showIntent(intent, (status, data) -> {
-+                    if (status != Activity.RESULT_OK || data == null) return;
-+                    android.net.Uri uri = data.getData();
-+                    if (uri != null) result.accept(uri);
-+                }, null);
-+            }
-+
-+            @Override
-+            public void navigate(String url) {
-+                mTab.loadUrl(new LoadUrlParams(url));
-+            }
-+
-+            @Override
-+            public void post(String url, String contentType, byte[] body) {
-+                LoadUrlParams params = LoadUrlParams.createLoadHttpPostParams(url, body);
-+                params.setExtraHeaders(java.util.Collections.singletonMap("content-type", contentType));
-+                params.setRemoveExtraHeadersOnCrossOriginRedirect(true);
-+                mTab.loadUrl(params);
-+            }
-+        };
-+        SearchActions actions = new SearchActions(mActivity, host);
-+        mInzySearch = actions;
-+        View row = mNewTabPageLayout.findViewById(R.id.inzy_search_actions);
-+        View lens = row.findViewById(R.id.inzy_lens);
-+        View ai = row.findViewById(R.id.inzy_ai_mode);
-+        View gemini = row.findViewById(R.id.inzy_chat);
-+        lens.setVisibility(host.lensAllowed() ? View.VISIBLE : View.GONE);
-+        ai.setVisibility(host.aiAllowed() ? View.VISIBLE : View.GONE);
-+        gemini.setVisibility(ai.getVisibility());
-+        row.findViewById(R.id.inzy_voice).setOnClickListener(v -> actions.voice());
-+        lens.setOnClickListener(v -> actions.lens());
-+        ai.setOnClickListener(v -> actions.aiMode());
-+        gemini.setOnClickListener(v -> actions.gemini());
-+        row.setVisibility(View.VISIBLE);
-+    }
-+
-     private void initializeComposeplateFlags(Profile profile) {
-         mCanShowComposeplateButton = TriStateUtils.from(canShowAiModeButtonOnNtp());
-         mIsComposeplatePolicyEnabled =
-@@ -1651,6 +1721,10 @@ public class NewTabPageCoordinator implements ModuleDelegateHost {
- 
-     @SuppressWarnings("NullAway")
-     public void destroy() {
-+        if (mInzySearch != null) {
-+            mInzySearch.destroy();
-+            mInzySearch = null;
-+        }
-         if (mNtpCustomizationCoordinator != null) {
-             mNtpCustomizationCoordinator.destroy();
-             mNtpCustomizationCoordinator = null;
 diff --git a/chrome/browser/ui/android/strings/android_chrome_strings.grd b/chrome/browser/ui/android/strings/android_chrome_strings.grd
 index 7d256d6..0e66a69 100644
 --- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
@@ -333,3 +105,398 @@ index 7d256d6..0e66a69 100644
        <message name="IDS_INZY_GEMINI" desc="Open the Gemini website without sharing page content">
          Ask Gemini
        </message>
+diff --git a/chrome/android/chrome_java_resources.gni b/chrome/android/chrome_java_resources.gni
+index e4aec7d..85c9ca0 100644
+--- a/chrome/android/chrome_java_resources.gni
++++ b/chrome/android/chrome_java_resources.gni
+@@ -362,6 +362,11 @@ chrome_java_resources = [
+   "java/res/drawable/improved_bookmark_save_flow_single_pane_background.xml",
+   "java/res/drawable/incognito_history_placeholder_image.xml",
+   "java/res/drawable/incognito_indicator_background.xml",
++  "java/res/drawable/inzy_ai.xml",
++  "java/res/drawable/inzy_chat.xml",
++  "java/res/drawable/inzy_lens.xml",
++  "java/res/drawable/inzy_search_chip.xml",
++  "java/res/drawable/inzy_voice.xml",
+   "java/res/drawable/lens_camera_icon.xml",
+   "java/res/drawable/long_screenshot.xml",
+   "java/res/drawable/material_ic_check_24dp.xml",
+@@ -549,6 +554,7 @@ chrome_java_resources = [
+   "java/res/layout/incognito_history_placeholder.xml",
+   "java/res/layout/incognito_indicator.xml",
+   "java/res/layout/incognito_tracking_protection_card.xml",
++  "java/res/layout/inzy_search_actions.xml",
+   "java/res/layout/legacy_sync_promo_view.xml",
+   "java/res/layout/lightweight_fre_tos.xml",
+   "java/res/layout/list_menu_button.xml",
+diff --git a/chrome/android/java/res/drawable/inzy_search_chip.xml b/chrome/android/java/res/drawable/inzy_search_chip.xml
+new file mode 100644
+index 0000000..2966473
+--- /dev/null
++++ b/chrome/android/java/res/drawable/inzy_search_chip.xml
+@@ -0,0 +1,11 @@
++<?xml version="1.0" encoding="utf-8"?>
++<ripple xmlns:android="http://schemas.android.com/apk/res/android"
++    android:color="#26E5092A">
++    <item>
++        <shape android:shape="rectangle">
++            <corners android:radius="22dp" />
++            <solid android:color="?attr/colorSurfaceContainerHigh" />
++            <stroke android:width="1dp" android:color="?attr/colorOutlineVariant" />
++        </shape>
++    </item>
++</ripple>
+diff --git a/chrome/android/java/res/layout/inzy_search_actions.xml b/chrome/android/java/res/layout/inzy_search_actions.xml
+new file mode 100644
+index 0000000..02e7a38
+--- /dev/null
++++ b/chrome/android/java/res/layout/inzy_search_actions.xml
+@@ -0,0 +1,84 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Search dropdown actions for regular tabs. Voice stays in the search bar. -->
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:id="@+id/inzy_search_actions"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:orientation="vertical"
++    android:background="?attr/colorSurface"
++    android:visibility="gone">
++    <HorizontalScrollView
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:scrollbars="none"
++        android:clipToPadding="false"
++        android:paddingHorizontal="12dp"
++        android:paddingVertical="8dp">
++        <LinearLayout
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:gravity="center_vertical"
++            android:orientation="horizontal">
++            <androidx.appcompat.widget.AppCompatButton
++                android:id="@+id/inzy_lens"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:minHeight="48dp"
++                android:minWidth="48dp"
++                android:layout_marginEnd="8dp"
++                android:paddingHorizontal="14dp"
++                android:drawableStart="@drawable/inzy_lens"
++                android:drawableTint="?attr/colorOnSurface"
++                android:drawablePadding="8dp"
++                android:background="@drawable/inzy_search_chip"
++                android:stateListAnimator="@null"
++                android:textAllCaps="false"
++                android:textSize="14sp"
++                android:fontFamily="sans-serif-medium"
++                android:textColor="?attr/colorOnSurface"
++                android:text="@string/inzy_lens"
++                android:contentDescription="@string/inzy_lens" />
++            <androidx.appcompat.widget.AppCompatButton
++                android:id="@+id/inzy_chat"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:minHeight="48dp"
++                android:minWidth="48dp"
++                android:layout_marginEnd="8dp"
++                android:paddingHorizontal="14dp"
++                android:drawableStart="@drawable/inzy_chat"
++                android:drawableTint="?attr/colorOnSurface"
++                android:drawablePadding="8dp"
++                android:background="@drawable/inzy_search_chip"
++                android:stateListAnimator="@null"
++                android:textAllCaps="false"
++                android:textSize="14sp"
++                android:fontFamily="sans-serif-medium"
++                android:textColor="?attr/colorOnSurface"
++                android:text="@string/inzy_chat"
++                android:contentDescription="@string/inzy_chat" />
++            <androidx.appcompat.widget.AppCompatButton
++                android:id="@+id/inzy_ai_mode"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:minHeight="48dp"
++                android:minWidth="48dp"
++                android:paddingHorizontal="14dp"
++                android:drawableStart="@drawable/inzy_ai"
++                android:drawableTint="?attr/colorOnSurface"
++                android:drawablePadding="8dp"
++                android:background="@drawable/inzy_search_chip"
++                android:stateListAnimator="@null"
++                android:textAllCaps="false"
++                android:textSize="14sp"
++                android:fontFamily="sans-serif-medium"
++                android:textColor="?attr/colorOnSurface"
++                android:text="@string/inzy_ai_mode"
++                android:contentDescription="@string/inzy_ai_mode" />
++        </LinearLayout>
++    </HorizontalScrollView>
++    <View
++        android:layout_width="match_parent"
++        android:layout_height="1dp"
++        android:background="?attr/colorOutlineVariant" />
++</LinearLayout>
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+index 3ff28c2..954c74d 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+@@ -99,7 +99,12 @@ import org.chromium.chrome.browser.actor.foreground_service.ActorForegroundServi
+ import org.chromium.chrome.browser.actor.notifications.ActorNotificationService;
+ import org.chromium.chrome.browser.app.ChromeActivity;
+ import org.chromium.chrome.browser.inzy.DefaultBrowserPrompt;
++import org.chromium.chrome.browser.composeplate.ComposeplateUtils;
+ import org.chromium.chrome.browser.inzy.InzyController;
++import org.chromium.chrome.browser.inzy.SearchActions;
++import org.chromium.chrome.browser.lens.LensPolicyUtils;
++import org.chromium.chrome.browser.omnibox.OmniboxStub;
++import org.chromium.chrome.browser.omnibox.UrlFocusChangeListener;
+ import org.chromium.chrome.browser.common.ChromeIsolatedWorldIds;
+ import org.chromium.chrome.browser.app.appmenu.AppMenuPropertiesDelegateImpl;
+ import org.chromium.chrome.browser.app.metrics.LaunchCauseMetrics;
+@@ -707,6 +712,126 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+     }
+ 
+     private @Nullable InzyController mInzy;
++    private @Nullable SearchActions mInzySearch;
++    private @Nullable android.view.ViewGroup mInzySearchSlot;
++    private @Nullable Tab mInzySearchTab;
++    private @Nullable OmniboxStub mInzyOmnibox;
++    private @Nullable UrlFocusChangeListener mInzyFocusListener;
++
++    private void initInzySearchActions() {
++        ToolbarManager toolbar = getToolbarManager();
++        if (toolbar == null || toolbar.getLocationBar() == null) return;
++        var visualState = toolbar.getLocationBar().getOmniboxSuggestionsVisualState();
++        if (visualState != null) {
++            visualState.setSearchActionsSlotObserver(slot -> {
++                mInzySearchSlot = slot;
++                if (mInzyOmnibox != null && mInzyOmnibox.isUrlBarFocused()) {
++                    updateInzySearchActions(true);
++                }
++            });
++        }
++        mInzyOmnibox = toolbar.getLocationBar().getOmniboxStub();
++        if (mInzyOmnibox != null && mInzyFocusListener == null) {
++            mInzyFocusListener = this::updateInzySearchActions;
++            mInzyOmnibox.addUrlFocusChangeListener(mInzyFocusListener);
++        }
++    }
++
++    private void updateInzySearchActions(boolean hasFocus) {
++        android.view.ViewGroup slot = mInzySearchSlot;
++        if (slot == null) return;
++        Tab tab = getActivityTab();
++        if (!hasFocus || tab == null || tab.isOffTheRecord() || isDestroyed() || isFinishing()) {
++            if (tab == null || tab.isOffTheRecord()) mInzySearchTab = null;
++            slot.setVisibility(View.GONE);
++            View row = slot.findViewById(R.id.inzy_search_actions);
++            if (row != null) row.setVisibility(View.GONE);
++            return;
++        }
++        mInzySearchTab = tab;
++        if (mInzySearch == null) {
++            mInzySearch = new SearchActions(this, new SearchActions.Host() {
++                @Override public boolean current() {
++                    Tab active = getActivityTab();
++                    return active != null && !active.isOffTheRecord() && active == mInzySearchTab;
++                }
++                @Override public boolean aiAllowed() {
++                    Tab active = mInzySearchTab;
++                    return active != null && !active.isOffTheRecord()
++                            && ComposeplateUtils.isEnabledByPolicy(active.getProfile());
++                }
++                @Override public boolean lensAllowed() {
++                    return LensPolicyUtils.getLensCameraAssistedSearchEnabledForEnterprise();
++                }
++                @Override public boolean voice() { return false; }
++                @Override public boolean pick(Intent intent,
++                        java.util.function.Consumer<android.net.Uri> result) {
++                    var window = getWindowAndroid();
++                    return window != null && window.showIntent(intent, (status, data) -> {
++                        if (status != Activity.RESULT_OK || data == null) return;
++                        android.net.Uri uri = data.getData();
++                        if (uri != null && !isDestroyed()) result.accept(uri);
++                    }, null);
++                }
++                @Override public void navigate(String url) {
++                    if (current() && mInzySearchTab != null) {
++                        mInzySearchTab.loadUrl(new LoadUrlParams(url));
++                    }
++                }
++                @Override public void post(String url, String contentType, byte[] body) {
++                    if (!current() || mInzySearchTab == null) return;
++                    LoadUrlParams params = LoadUrlParams.createLoadHttpPostParams(url, body);
++                    params.setExtraHeaders(
++                            java.util.Collections.singletonMap("content-type", contentType));
++                    params.setRemoveExtraHeadersOnCrossOriginRedirect(true);
++                    mInzySearchTab.loadUrl(params);
++                }
++            });
++        }
++        View row = slot.findViewById(R.id.inzy_search_actions);
++        if (row == null) {
++            row = getLayoutInflater().inflate(R.layout.inzy_search_actions, slot, false);
++            slot.addView(row);
++            Runnable dismiss = () -> {
++                if (mInzyOmnibox != null) {
++                    mInzyOmnibox.setUrlBarFocus(false, null, OmniboxFocusReason.UNFOCUS);
++                }
++            };
++            SearchActions actions = mInzySearch;
++            row.findViewById(R.id.inzy_lens).setOnClickListener(v -> {
++                Tab target = getActivityTab();
++                if (target == null || target.isOffTheRecord()) return;
++                mInzySearchTab = target;
++                dismiss.run();
++                actions.lens();
++            });
++            row.findViewById(R.id.inzy_chat).setOnClickListener(v -> {
++                Tab target = getActivityTab();
++                if (target == null || target.isOffTheRecord()) return;
++                mInzySearchTab = target;
++                dismiss.run();
++                actions.gemini();
++            });
++            row.findViewById(R.id.inzy_ai_mode).setOnClickListener(v -> {
++                Tab target = getActivityTab();
++                if (target == null || target.isOffTheRecord()) return;
++                mInzySearchTab = target;
++                dismiss.run();
++                actions.aiMode();
++            });
++        }
++        boolean showLens = LensPolicyUtils.getLensCameraAssistedSearchEnabledForEnterprise();
++        boolean showAi = ComposeplateUtils.isEnabledByPolicy(tab.getProfile());
++        row.findViewById(R.id.inzy_lens).setVisibility(showLens ? View.VISIBLE : View.GONE);
++        row.findViewById(R.id.inzy_chat).setVisibility(showAi ? View.VISIBLE : View.GONE);
++        row.findViewById(R.id.inzy_ai_mode).setVisibility(showAi ? View.VISIBLE : View.GONE);
++        boolean showRow = showLens || showAi;
++        row.setVisibility(showRow ? View.VISIBLE : View.GONE);
++        slot.setVisibility(showRow ? View.VISIBLE : View.GONE);
++        if (showRow && slot.getParent() != null && slot.getParent().getParent() instanceof View container) {
++            container.setVisibility(View.VISIBLE);
++        }
++    }
+ 
+     private InzyController inzy() {
+         if (mInzy == null) {
+@@ -1819,6 +1944,7 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+             }
+ 
+             super.finishNativeInitialization();
++            initInzySearchActions();
+ 
+             TabbedStartupCoordinator.onNativeInitialized(originalProfile);
+ 
+@@ -5877,6 +6003,17 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+             mDefaultPrompt.hide();
+             mDefaultPrompt = null;
+         }
++        if (mInzyOmnibox != null && mInzyFocusListener != null) {
++            mInzyOmnibox.removeUrlFocusChangeListener(mInzyFocusListener);
++            mInzyFocusListener = null;
++            mInzyOmnibox = null;
++        }
++        if (mInzySearch != null) {
++            mInzySearch.destroy();
++            mInzySearch = null;
++        }
++        mInzySearchSlot = null;
++        mInzySearchTab = null;
+         if (mInzy != null) {
+             mInzy.destroy();
+             mInzy = null;
+diff --git a/chrome/browser/ui/android/omnibox/java/res/layout/suggestions_result_container.xml b/chrome/browser/ui/android/omnibox/java/res/layout/suggestions_result_container.xml
+index 2aca97c..06455dc 100644
+--- a/chrome/browser/ui/android/omnibox/java/res/layout/suggestions_result_container.xml
++++ b/chrome/browser/ui/android/omnibox/java/res/layout/suggestions_result_container.xml
+@@ -12,11 +12,24 @@ found in the LICENSE file.
+     android:layout_height="match_parent"
+     android:importantForAccessibility="yes">
+ 
+-    <org.chromium.chrome.browser.omnibox.suggestions.OmniboxSuggestionsDropdown
+-        android:id="@+id/omnibox_suggestions_dropdown"
+-        android:visibility="gone"
++    <LinearLayout
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+-        android:clipToPadding="false"/>
++        android:orientation="vertical">
++
++        <FrameLayout
++            android:id="@+id/inzy_search_actions_slot"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:visibility="gone" />
++
++        <org.chromium.chrome.browser.omnibox.suggestions.OmniboxSuggestionsDropdown
++            android:id="@+id/omnibox_suggestions_dropdown"
++            android:visibility="gone"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:clipToPadding="false"/>
++
++    </LinearLayout>
+ 
+ </org.chromium.chrome.browser.omnibox.suggestions.OmniboxSuggestionsContainer>
+diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/AutocompleteCoordinator.java b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/AutocompleteCoordinator.java
+index cbd8224..bf27fae 100644
+--- a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/AutocompleteCoordinator.java
++++ b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/AutocompleteCoordinator.java
+@@ -266,6 +266,16 @@ public class AutocompleteCoordinator implements OmniboxSuggestionsVisualState {
+         mMediator.setOmniboxSuggestionsVisualStateObserver(omniboxSuggestionsVisualStateObserver);
+     }
+ 
++    @Override
++    public void setSearchActionsSlotObserver(@Nullable Callback<ViewGroup> observer) {
++        if (observer == null) return;
++        mViewProvider.whenLoaded(
++                holder -> {
++                    View slot = holder.container.findViewById(R.id.inzy_search_actions_slot);
++                    if (slot instanceof ViewGroup group) observer.onResult(group);
++                });
++    }
++
+     public @Nullable OmniboxSuggestionsContainer getSuggestionsContainer() {
+         if (mContainer == null) {
+             OmniboxMetrics.recordForcedSyncInflation(true);
+diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/OmniboxSuggestionsVisualState.java b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/OmniboxSuggestionsVisualState.java
+index 2987b07..1f8a131 100644
+--- a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/OmniboxSuggestionsVisualState.java
++++ b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/OmniboxSuggestionsVisualState.java
+@@ -4,6 +4,9 @@
+ 
+ package org.chromium.chrome.browser.omnibox.suggestions;
+ 
++import android.view.ViewGroup;
++
++import org.chromium.base.Callback;
+ import org.chromium.build.annotations.NullMarked;
+ import org.chromium.build.annotations.Nullable;
+ import org.chromium.chrome.browser.omnibox.suggestions.AutocompleteCoordinator.OmniboxSuggestionsVisualStateObserver;
+@@ -21,4 +24,7 @@ public interface OmniboxSuggestionsVisualState {
+      */
+     void setOmniboxSuggestionsVisualStateObserver(
+             @Nullable OmniboxSuggestionsVisualStateObserver omniboxSuggestionsVisualStateObserver);
++
++    /** Notifies when the omnibox dropdown exposes its optional search actions slot. */
++    default void setSearchActionsSlotObserver(@Nullable Callback<ViewGroup> observer) {}
+ }
+diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/SuggestionListViewBinder.java b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/SuggestionListViewBinder.java
+index 691679c..62b878a 100644
+--- a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/SuggestionListViewBinder.java
++++ b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/SuggestionListViewBinder.java
+@@ -192,9 +192,13 @@ class SuggestionListViewBinder
+                 model.get(SuggestionListProperties.ACTIVITY_WINDOW_FOCUSED)
+                         && model.get(SuggestionListProperties.OMNIBOX_SESSION_ACTIVE)
+                         && listItems.size() > 0;
++        View actionsSlot = holder.container.findViewById(R.id.inzy_search_actions_slot);
++        boolean hasSearchActions =
++                actionsSlot != null && actionsSlot.getVisibility() == View.VISIBLE;
+         boolean shouldContainerBeVisible =
+                 model.get(SuggestionListProperties.OMNIBOX_SESSION_ACTIVE)
+                         && (listItems.size() > 0
++                                || hasSearchActions
+                                 || model.get(SuggestionListProperties.CONTAINER_ALWAYS_VISIBLE));
+         int listVisibility = shouldListBeVisible ? View.VISIBLE : View.GONE;
+         int containerVisibility = shouldContainerBeVisible ? View.VISIBLE : View.GONE;

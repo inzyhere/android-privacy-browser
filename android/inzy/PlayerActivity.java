@@ -44,9 +44,23 @@ public final class PlayerActivity extends Activity {
         PlayerView view = new PlayerView(this);
         stopService(new Intent(this, AudioService.class));
         FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(0xFF0C0F14);
         root.addView(view);
+        float density = getResources().getDisplayMetrics().density;
         Button listen = new Button(this);
         listen.setText("Background audio");
+        listen.setAllCaps(false);
+        listen.setTextColor(0xFFF5F5F5);
+        listen.setTextSize(14f);
+        listen.setMinHeight(Math.round(48 * density));
+        listen.setMinimumHeight(Math.round(48 * density));
+        int padH = Math.round(16 * density);
+        listen.setPadding(padH, 0, padH, 0);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xFF2B3036);
+        bg.setCornerRadius(10 * density);
+        bg.setStroke(Math.round(density), 0x33FFFFFF);
+        listen.setBackground(bg);
         listen.setOnClickListener(v -> {
             long position = player.getCurrentPosition();
             player.pause();
@@ -59,7 +73,10 @@ public final class PlayerActivity extends Activity {
                 Toast.makeText(this, "Background playback unavailable", Toast.LENGTH_LONG).show();
             }
         });
-        root.addView(listen, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END));
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
+        int margin = Math.round(16 * density);
+        params.setMargins(margin, margin, margin, margin);
+        root.addView(listen, params);
         view.setControllerVisibilityListener((PlayerView.ControllerVisibilityListener)
                 visibility -> listen.setVisibility(visibility));
         setContentView(root);

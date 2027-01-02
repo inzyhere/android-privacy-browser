@@ -1,0 +1,698 @@
+diff --git a/chrome/android/java/res/values-night/colors.xml b/chrome/android/java/res/values-night/colors.xml
+index 6cd9bca..2ef73cf 100644
+--- a/chrome/android/java/res/values-night/colors.xml
++++ b/chrome/android/java/res/values-night/colors.xml
+@@ -23,19 +23,19 @@ found in the LICENSE file.
+ 
+     <!-- Tab strip alert indicators-->
+     <color name="tab_recording_alert_color">@color/google_red_300</color>
+-    <color name="tab_sharing_alert_color">@color/baseline_primary_80</color>
+-    <color name="tab_pip_alert_color">@color/baseline_primary_80</color>
++    <color name="tab_sharing_alert_color">#E5092A</color>
++    <color name="tab_pip_alert_color">#E5092A</color>
+ 
+     <!-- Settings row icons: tones are swapped from the light theme.
+          TODO(crbug.com/581503964): Confirm the dark theme color values with UX. -->
+-    <color name="settings_icon_blue_container">@color/baseline_primary_30</color>
+-    <color name="settings_icon_on_blue_container">@color/baseline_primary_90</color>
+-    <color name="settings_icon_purple_container">@color/settings_icon_purple_30</color>
+-    <color name="settings_icon_on_purple_container">@color/tab_group_card_primary_color_purple_light_gm3</color>
+-    <color name="settings_icon_pink_container">@color/settings_icon_pink_30</color>
+-    <color name="settings_icon_on_pink_container">@color/tab_group_card_primary_color_pink_light_gm3</color>
+-    <color name="settings_icon_orange_container">@color/settings_icon_orange_30</color>
+-    <color name="settings_icon_on_orange_container">@color/tab_group_card_primary_color_orange_light_gm3</color>
+-    <color name="settings_icon_cyan_container">@color/settings_icon_cyan_30</color>
+-    <color name="settings_icon_on_cyan_container">@color/tab_group_card_primary_color_cyan_light_gm3</color>
++    <color name="settings_icon_blue_container">#2B3036</color>
++    <color name="settings_icon_on_blue_container">#F5F5F5</color>
++    <color name="settings_icon_purple_container">#2B3036</color>
++    <color name="settings_icon_on_purple_container">#F5F5F5</color>
++    <color name="settings_icon_pink_container">#2B3036</color>
++    <color name="settings_icon_on_pink_container">#F5F5F5</color>
++    <color name="settings_icon_orange_container">#2B3036</color>
++    <color name="settings_icon_on_orange_container">#F5F5F5</color>
++    <color name="settings_icon_cyan_container">#2B3036</color>
++    <color name="settings_icon_on_cyan_container">#F5F5F5</color>
+ </resources>
+diff --git a/chrome/android/java/res/values/colors.xml b/chrome/android/java/res/values/colors.xml
+index a2f8c40..f66beb9 100644
+--- a/chrome/android/java/res/values/colors.xml
++++ b/chrome/android/java/res/values/colors.xml
+@@ -94,18 +94,18 @@ found in the LICENSE file.
+ 
+     <!-- Tab strip alert indicators-->
+     <color name="tab_recording_alert_color">@color/google_red_600</color>
+-    <color name="tab_sharing_alert_color">@color/tab_group_color_picker_blue_dark</color>
+-    <color name="tab_pip_alert_color">@color/tab_group_color_picker_blue_dark</color>
++    <color name="tab_sharing_alert_color">#E5092A</color>
++    <color name="tab_pip_alert_color">#E5092A</color>
+ 
+     <!-- Settings row icons: circle (container) and glyph (on container) colors per hue. -->
+-    <color name="settings_icon_blue_container">@color/baseline_primary_90</color>
+-    <color name="settings_icon_on_blue_container">@color/baseline_primary_30</color>
+-    <color name="settings_icon_purple_container">@color/tab_group_card_primary_color_purple_light_gm3</color>
+-    <color name="settings_icon_on_purple_container">@color/settings_icon_purple_30</color>
+-    <color name="settings_icon_pink_container">@color/tab_group_card_primary_color_pink_light_gm3</color>
+-    <color name="settings_icon_on_pink_container">@color/settings_icon_pink_30</color>
+-    <color name="settings_icon_orange_container">@color/tab_group_card_primary_color_orange_light_gm3</color>
+-    <color name="settings_icon_on_orange_container">@color/settings_icon_orange_30</color>
+-    <color name="settings_icon_cyan_container">@color/tab_group_card_primary_color_cyan_light_gm3</color>
+-    <color name="settings_icon_on_cyan_container">@color/settings_icon_cyan_30</color>
++    <color name="settings_icon_blue_container">#F1F2F6</color>
++    <color name="settings_icon_on_blue_container">#1E1E1E</color>
++    <color name="settings_icon_purple_container">#F1F2F6</color>
++    <color name="settings_icon_on_purple_container">#1E1E1E</color>
++    <color name="settings_icon_pink_container">#F1F2F6</color>
++    <color name="settings_icon_on_pink_container">#1E1E1E</color>
++    <color name="settings_icon_orange_container">#F1F2F6</color>
++    <color name="settings_icon_on_orange_container">#1E1E1E</color>
++    <color name="settings_icon_cyan_container">#F1F2F6</color>
++    <color name="settings_icon_on_cyan_container">#1E1E1E</color>
+ </resources>
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ChromeBaseAppCompatActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/ChromeBaseAppCompatActivity.java
+index 1cc6c42..bc72179 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeBaseAppCompatActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeBaseAppCompatActivity.java
+@@ -820,7 +820,7 @@ public class ChromeBaseAppCompatActivity extends AppCompatActivity
+ 
+     /** Returns whether dynamic colors should be applied. */
+     protected boolean shouldApplyDynamicColors() {
+-        return true;
++        return false;
+     }
+ 
+     /**
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+index 954c74d..a6ad2d4 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+@@ -5167,9 +5167,19 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+         } else if (id == R.id.extensions_menu_menu_id) {
+             ExtensionsToolbarCoordinator coordinator =
+                     assumeNonNull(getToolbarManager()).getExtensionsToolbarCoordinator();
+-            assumeNonNull(coordinator);
+-            coordinator.showExtensionsMenu();
+-            RecordUserAction.record("MobileMenuExtensionsMenu");
++            if (coordinator != null) {
++                coordinator.showExtensionsMenu();
++                RecordUserAction.record("MobileMenuExtensionsMenu");
++            } else {
++                getTabCreator(/* incognito= */ false)
++                        .createNewTab(
++                                new LoadUrlParams(
++                                        UrlConstants.CHROME_EXTENSIONS_URL,
++                                        PageTransition.AUTO_TOPLEVEL),
++                                TabLaunchType.FROM_CHROME_UI,
++                                getCurrentTabModel().isIncognito() ? null : currentTab);
++                RecordUserAction.record("MobileMenuManageExtensions");
++            }
+         } else if (id == R.id.manage_extensions_menu_id) {
+             LoadUrlParams params =
+                     new LoadUrlParams(
+@@ -6633,7 +6643,7 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+     // Applies dynamic colors based on incognito windowing status.
+     @Override
+     protected boolean shouldApplyDynamicColors() {
+-        return !isIncognitoWindow();
++        return false;
+     }
+ 
+     /** Returns whether current activity is an incognito window. */
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/app/appmenu/AppMenuPropertiesDelegateImpl.java b/chrome/android/java/src/org/chromium/chrome/browser/app/appmenu/AppMenuPropertiesDelegateImpl.java
+index 4f904f1..39aaee3 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/app/appmenu/AppMenuPropertiesDelegateImpl.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/app/appmenu/AppMenuPropertiesDelegateImpl.java
+@@ -573,7 +573,6 @@ public abstract class AppMenuPropertiesDelegateImpl implements AppMenuProperties
+         assert shouldShowExtensionsItem();
+ 
+         List<ListItem> submenuItems = new ArrayList<>();
+-        submenuItems.add(buildExtensionsMenuItem(/* showIcon= */ false));
+         submenuItems.add(buildManageExtensionsItem());
+         submenuItems.add(buildChromeWebstoreItem());
+ 
+@@ -600,8 +599,8 @@ public abstract class AppMenuPropertiesDelegateImpl implements AppMenuProperties
+                 AppMenuItemUtils.buildModelForStandardMenuItem(
+                         mContext,
+                         getAppMenuItemTheme(),
+-                        R.id.extensions_menu_menu_id,
+-                        R.string.menu_extensions_menu,
++                        R.id.manage_extensions_menu_id,
++                        R.string.menu_extensions,
+                         showIcon ? R.drawable.ic_extension_24dp : Resources.ID_NULL,
+                         isMenuIconAtStart()),
+                 showIcon);
+diff --git a/chrome/browser/ui/android/omnibox/java/res/values/dimens.xml b/chrome/browser/ui/android/omnibox/java/res/values/dimens.xml
+index 94e0471..365a79b 100644
+--- a/chrome/browser/ui/android/omnibox/java/res/values/dimens.xml
++++ b/chrome/browser/ui/android/omnibox/java/res/values/dimens.xml
+@@ -161,7 +161,7 @@ found in the LICENSE file.
+     <dimen name="omnibox_suggestion_26dp_icon_size">26dp</dimen>
+     <dimen name="omnibox_suggestion_36dp_icon_size">36dp</dimen>
+     <dimen name="omnibox_suggestion_action_button_width">48dp</dimen>
+-    <dimen name="omnibox_suggestion_bg_round_corner_radius">16dp</dimen>
++    <dimen name="omnibox_suggestion_bg_round_corner_radius">12dp</dimen>
+     <dimen name="omnibox_suggestion_compact_content_height">48dp</dimen>
+     <dimen name="omnibox_suggestion_content_height">56dp</dimen>
+     <dimen name="omnibox_suggestion_content_height_desktop">48dp</dimen>
+diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarMediator.java b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarMediator.java
+index 149de9b..0ad57ab 100644
+--- a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarMediator.java
++++ b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarMediator.java
+@@ -2602,12 +2602,19 @@ public class LocationBarMediator
+                     && (mUrlHasFocus
+                             || mIsUrlFocusChangeInProgress
+                             || mIsLocationBarFocusedFromNtpScroll
++                            || !mIsTablet
+                             || mShouldShowMicButtonWhenUnfocused);
+         }
+     }
+ 
+     @VisibleForTesting
+     boolean shouldShowLensButton() {
++        // Lens lives in the search bar dropdown instead of duplicating inside the bar.
++        return false;
++    }
++
++    @SuppressWarnings("unused")
++    private boolean shouldShowLensButtonUnused() {
+         if (mCurrentInput != null && !mCurrentInput.isConventionalRequestType()) return false;
+ 
+         if (isUrlBarFocusedWithUserInput()) return false;
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/home_button/HomeButton.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/home_button/HomeButton.java
+index a6323ca..210d6f6 100644
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/home_button/HomeButton.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/home_button/HomeButton.java
+@@ -48,8 +48,8 @@ public class HomeButton extends ListMenuButton {
+ 
+     @Override
+     public void setVisibility(int visibility) {
+-        mVisibility = visibility;
+-        super.setVisibility(mHasSpaceToShow ? mVisibility : GONE);
++        mVisibility = GONE;
++        super.setVisibility(GONE);
+     }
+ 
+     /** Returns whether there is enough space for the button to be shown. */
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/OptionalBrowsingModeButtonController.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/OptionalBrowsingModeButtonController.java
+index 39a2d8c..2c2f453 100644
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/OptionalBrowsingModeButtonController.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/OptionalBrowsingModeButtonController.java
+@@ -138,19 +138,6 @@ public class OptionalBrowsingModeButtonController {
+      * Show the highest precedence optional button, hiding the optional button if none can be shown.
+      */
+     private void showHighestPrecedenceOptionalButton() {
+-        if (mButtonDataProviders == null) return;
+-        for (ButtonDataProvider provider : mButtonDataProviders) {
+-            ButtonData buttonData = provider.get(mTabSupplier.get());
+-            if (buttonData != null && buttonData.canShow()) {
+-                // Same-provider updates are handled in updateCurrentOptionalButton; the below check
+-                // prevents us from pointlessly updating with the same button data.
+-                if (provider == mCurrentProvider) return;
+-                setCurrentOptionalButton(provider, buttonData);
+-                return;
+-            }
+-        }
+-
+-        // If no buttons can show, hide the currently showing button.
+         hideCurrentOptionalButton();
+     }
+ 
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
+index 5c44a56..8bc3910 100644
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
+@@ -2140,10 +2140,7 @@ public class ToolbarPhone extends ToolbarLayout
+     }
+ 
+     private boolean shouldShowBackButtonOutside() {
+-        return mIsToolbarUiRefactorEnabled
+-                && !ToolbarVariationUtils.shouldBackButtonBeInOmnibox()
+-                && !isLocationBarShownInNtp()
+-                && !urlHasFocus();
++        return false;
+     }
+ 
+     @Override
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/TopToolbarCoordinator.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/TopToolbarCoordinator.java
+index 9818452..95a3110 100644
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/TopToolbarCoordinator.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/TopToolbarCoordinator.java
+@@ -90,7 +90,6 @@ import org.chromium.components.browser_ui.desktop_windowing.DesktopWindowStateMa
+ import org.chromium.components.browser_ui.device_lock.DeviceLockActivityLauncher;
+ import org.chromium.components.browser_ui.widget.ClipDrawableProgressBar.DrawingInfo;
+ import org.chromium.components.feature_engagement.Tracker;
+-import org.chromium.components.signin.SigninFeatureMap;
+ import org.chromium.ui.base.ActivityResultTracker;
+ import org.chromium.ui.base.DeviceFormFactor;
+ import org.chromium.ui.base.WindowAndroid;
+@@ -293,30 +292,7 @@ public class TopToolbarCoordinator implements Toolbar, TopControlLayer {
+                         mToolbarLayout,
+                         () -> toolbarDataProvider.getTab());
+ 
+-        if (SigninFeatureMap.sSigninLevelUpButton.isEnabled()) {
+-            ViewStub signinButtonStub = mToolbarLayout.findViewById(R.id.signin_button_stub);
+-            if (signinButtonStub != null) {
+-                mSigninButtonCoordinator =
+-                        new SigninButtonCoordinator(
+-                                toolbarLayout.getContext(),
+-                                windowAndroid,
+-                                signinButtonStub,
+-                                tabSupplier,
+-                                mToolbarLayout::isShowingNtp,
+-                                omniboxStubSupplier,
+-                                onSigninTapped,
+-                                mToolbarLayout::beginButtonTransition,
+-                                profileSupplier,
+-                                signinAndHistorySyncActivityLauncher,
+-                                activityResultTracker,
+-                                deviceLockActivityLauncher,
+-                                bottomSheetController,
+-                                modalDialogManager,
+-                                snackbarManager,
+-                                normalThemeColorProvider,
+-                                incognitoStateProvider);
+-            }
+-        }
++        // Keep the top toolbar limited to the search bar, tab counter, and menu.
+         if (DownloadFeatures.isDownloadToolbarButtonEnabled()) {
+             ViewStub downloadButtonStub = mToolbarLayout.findViewById(R.id.download_button_stub);
+             if (downloadButtonStub != null) {
+diff --git a/components/browser_ui/theme/android/templates/res/values/themes.xml b/components/browser_ui/theme/android/templates/res/values/themes.xml
+index 640ec1e..b40145e 100644
+--- a/components/browser_ui/theme/android/templates/res/values/themes.xml
++++ b/components/browser_ui/theme/android/templates/res/values/themes.xml
+@@ -17,34 +17,38 @@ Note: This is a jinja2 template, processed at build time into the final resource
+         <item name="dynamicColorThemeOverlay">@style/ThemeOverlay.BrowserUI.DynamicColors</item>
+ 
+         {% macro color_palette_light_attributes() %}
+-        <!-- Color palettes -->
+-        <item name="colorPrimary">@color/baseline_primary_40</item>
+-        <item name="colorPrimaryInverse">@color/baseline_primary_80</item>
+-        <item name="colorOnPrimary">@color/baseline_primary_100</item>
+-        <item name="colorPrimaryContainer">@color/baseline_primary_90</item>
+-        <item name="colorOnPrimaryContainer">@color/baseline_primary_30</item>
+-        <item name="colorSecondaryContainer">@color/baseline_secondary_90</item>
+-        <item name="colorOnSecondaryContainer">@color/baseline_secondary_30</item>
+-        <item name="colorAccent">@macro/default_control_color_active</item>
+-        <item name="android:colorBackground">@color/baseline_neutral_100</item>
+-        <item name="colorOnBackground">@color/baseline_neutral_10</item>
+-        <item name="colorSurface">@color/gm3_baseline_surface_light</item>
+-        <item name="colorOnSurface">@color/baseline_neutral_10</item>
+-        <item name="colorSurfaceVariant">@color/baseline_neutral_variant_90</item>
+-        <item name="colorSurfaceContainerLow">@color/gm3_baseline_surface_container_low_light</item>
+-        <item name="colorSurfaceContainer">@color/gm3_baseline_surface_container_light</item>
+-        <item name="colorSurfaceContainerHigh">@color/gm3_baseline_surface_container_high_light</item>
+-        <item name="colorSurfaceContainerHighest">@color/gm3_baseline_surface_container_highest_light</item>
+-        <item name="colorSurfaceBright">@color/gm3_baseline_surface_bright_light</item>
+-        <item name="colorSurfaceDim">@color/gm3_baseline_surface_dim_light</item>
+-        <item name="colorOnSurfaceVariant">@color/baseline_neutral_variant_30</item>
+-        <item name="colorSurfaceInverse">@color/baseline_neutral_20</item>
+-        <item name="colorOnSurfaceInverse">@color/baseline_neutral_95</item>
+-        <item name="colorOutline">@color/baseline_neutral_variant_50</item>
+-        <item name="colorOutlineVariant">@color/baseline_neutral_variant_80</item>
+-        <item name="colorTertiaryContainer">@color/baseline_tertiary_90</item>
+-        <item name="colorOnTertiaryContainer">@color/baseline_tertiary_10</item>
+-        <item name="colorError">@color/baseline_error_40</item>
++        <!-- Mobster brand UI palette (Light) -->
++        <item name="colorPrimary">#E5092A</item>
++        <item name="colorPrimaryInverse">#E5092A</item>
++        <item name="colorOnPrimary">#FFFFFF</item>
++        <item name="colorPrimaryContainer">#F1F2F6</item>
++        <item name="colorOnPrimaryContainer">#1E1E1E</item>
++        <item name="colorSecondary">#E5092A</item>
++        <item name="colorOnSecondary">#FFFFFF</item>
++        <item name="colorSecondaryContainer">#F1F2F6</item>
++        <item name="colorOnSecondaryContainer">#1E1E1E</item>
++        <item name="colorAccent">#E5092A</item>
++        <item name="android:colorBackground">#FFFFFF</item>
++        <item name="colorOnBackground">#1E1E1E</item>
++        <item name="colorSurface">#FFFFFF</item>
++        <item name="colorOnSurface">#1E1E1E</item>
++        <item name="colorSurfaceVariant">#F1F2F6</item>
++        <item name="colorSurfaceContainerLow">#FFFFFF</item>
++        <item name="colorSurfaceContainer">#F1F2F6</item>
++        <item name="colorSurfaceContainerHigh">#F1F2F6</item>
++        <item name="colorSurfaceContainerHighest">#F1F2F6</item>
++        <item name="colorSurfaceBright">#FFFFFF</item>
++        <item name="colorSurfaceDim">#F1F2F6</item>
++        <item name="colorOnSurfaceVariant">#555555</item>
++        <item name="colorSurfaceInverse">#0C0F14</item>
++        <item name="colorOnSurfaceInverse">#F5F5F5</item>
++        <item name="colorOutline">#5C000000</item>
++        <item name="colorOutlineVariant">#29000000</item>
++        <item name="colorTertiary">#E5092A</item>
++        <item name="colorOnTertiary">#FFFFFF</item>
++        <item name="colorTertiaryContainer">#F1F2F6</item>
++        <item name="colorOnTertiaryContainer">#1E1E1E</item>
++        <item name="colorError">#E5092A</item>
+         {% endmacro %}
+         {{ color_palette_light_attributes() }}
+ 
+@@ -61,8 +65,8 @@ Note: This is a jinja2 template, processed at build time into the final resource
+         <item name="colorControlHighlight">@color/control_highlight_color</item>
+ 
+         <!-- Elevation overlays -->
+-        <item name="elevationOverlayEnabled">true</item>
+-        <item name="elevationOverlayColor">@color/gm3_baseline_surface_tint</item>
++        <item name="elevationOverlayEnabled">false</item>
++        <item name="elevationOverlayColor">@android:color/transparent</item>
+         <item name="elevationOverlayAccentColor">@android:color/transparent</item>
+ 
+         <item name="android:listChoiceBackgroundIndicator">@drawable/list_item_ripple</item>
+@@ -271,33 +275,38 @@ Note: This is a jinja2 template, processed at build time into the final resource
+     <!-- Dark themes -->
+     <style name="Theme.BrowserUI.Dark" parent="Theme.Material3Expressive.Dark.NoActionBar">
+         {% macro color_palette_dark_attributes() %}
+-        <!-- Color palettes -->
+-        <item name="colorPrimary">@color/baseline_primary_80</item>
+-        <item name="colorPrimaryInverse">@color/baseline_primary_40</item>
+-        <item name="colorOnPrimary">@color/baseline_primary_20</item>
+-        <item name="colorPrimaryContainer">@color/baseline_primary_30</item>
+-        <item name="colorOnPrimaryContainer">@color/baseline_primary_90</item>
+-        <item name="colorSecondaryContainer">@color/baseline_secondary_30</item>
+-        <item name="colorOnSecondaryContainer">@color/baseline_secondary_90</item>
+-        <item name="android:colorBackground">@color/baseline_neutral_10</item>
+-        <item name="colorOnBackground">@color/baseline_neutral_90</item>
+-        <item name="colorSurface">@color/gm3_baseline_surface_dark</item>
+-        <item name="colorOnSurface">@color/baseline_neutral_90</item>
+-        <item name="colorSurfaceVariant">@color/baseline_neutral_variant_30</item>
+-        <item name="colorOnSurfaceVariant">@color/baseline_neutral_variant_80</item>
+-        <item name="colorSurfaceInverse">@color/baseline_neutral_95</item>
+-        <item name="colorOnSurfaceInverse">@color/baseline_neutral_20</item>
+-        <item name="colorSurfaceBright">@color/gm3_baseline_surface_bright_dark</item>
+-        <item name="colorSurfaceDim">@color/gm3_baseline_surface_dim_dark</item>
+-        <item name="colorSurfaceContainerLow">@color/gm3_baseline_surface_container_low_dark</item>
+-        <item name="colorSurfaceContainer">@color/gm3_baseline_surface_container_dark</item>
+-        <item name="colorSurfaceContainerHigh">@color/gm3_baseline_surface_container_high_dark</item>
+-        <item name="colorSurfaceContainerHighest">@color/gm3_baseline_surface_container_highest_dark</item>
+-        <item name="colorOutline">@color/baseline_neutral_variant_60</item>
+-        <item name="colorOutlineVariant">@color/baseline_neutral_variant_30</item>
+-        <item name="colorTertiaryContainer">@color/baseline_tertiary_30</item>
+-        <item name="colorOnTertiaryContainer">@color/baseline_tertiary_90</item>
+-        <item name="colorError">@color/baseline_error_80</item>
++        <!-- Mobster brand UI palette (Dark) -->
++        <item name="colorPrimary">#E5092A</item>
++        <item name="colorPrimaryInverse">#E5092A</item>
++        <item name="colorOnPrimary">#FFFFFF</item>
++        <item name="colorPrimaryContainer">#2B3036</item>
++        <item name="colorOnPrimaryContainer">#F5F5F5</item>
++        <item name="colorSecondary">#E5092A</item>
++        <item name="colorOnSecondary">#FFFFFF</item>
++        <item name="colorSecondaryContainer">#2B3036</item>
++        <item name="colorOnSecondaryContainer">#F5F5F5</item>
++        <item name="colorAccent">#E5092A</item>
++        <item name="android:colorBackground">#0C0F14</item>
++        <item name="colorOnBackground">#F5F5F5</item>
++        <item name="colorSurface">#0C0F14</item>
++        <item name="colorOnSurface">#F5F5F5</item>
++        <item name="colorSurfaceVariant">#2B3036</item>
++        <item name="colorOnSurfaceVariant">#BDBDBD</item>
++        <item name="colorSurfaceInverse">#FFFFFF</item>
++        <item name="colorOnSurfaceInverse">#1E1E1E</item>
++        <item name="colorSurfaceBright">#2B3036</item>
++        <item name="colorSurfaceDim">#0C0F14</item>
++        <item name="colorSurfaceContainerLow">#0C0F14</item>
++        <item name="colorSurfaceContainer">#2B3036</item>
++        <item name="colorSurfaceContainerHigh">#2B3036</item>
++        <item name="colorSurfaceContainerHighest">#2B3036</item>
++        <item name="colorOutline">#66FFFFFF</item>
++        <item name="colorOutlineVariant">#33FFFFFF</item>
++        <item name="colorTertiary">#E5092A</item>
++        <item name="colorOnTertiary">#FFFFFF</item>
++        <item name="colorTertiaryContainer">#2B3036</item>
++        <item name="colorOnTertiaryContainer">#F5F5F5</item>
++        <item name="colorError">#E5092A</item>
+         {% endmacro %}
+         {{ color_palette_dark_attributes() }}
+         {{ other_color_attributes() }}
+diff --git a/components/browser_ui/widget/android/java/res/values-night/colors.xml b/components/browser_ui/widget/android/java/res/values-night/colors.xml
+index 9010f52..ac0a184 100644
+--- a/components/browser_ui/widget/android/java/res/values-night/colors.xml
++++ b/components/browser_ui/widget/android/java/res/values-night/colors.xml
+@@ -16,5 +16,5 @@ found in the LICENSE file.
+     <color name="chip_outline_focused_color_baseline">@color/chip_outline_focused_color_light</color>
+ 
+     <!-- Ntp colors -->
+-    <color name="home_surface_search_box_background_color">@color/color_primary_with_alpha_20</color>
++    <color name="home_surface_search_box_background_color">#2B3036</color>
+ </resources>
+diff --git a/components/browser_ui/widget/android/java/res/values/colors.xml b/components/browser_ui/widget/android/java/res/values/colors.xml
+index 47bb8cd..ec95e39 100644
+--- a/components/browser_ui/widget/android/java/res/values/colors.xml
++++ b/components/browser_ui/widget/android/java/res/values/colors.xml
+@@ -11,7 +11,7 @@ found in the LICENSE file.
+     <color name="toolbar_shadow_color">@color/black_alpha_11</color>
+     <macro name="search_box_hint" tools:ignore="UnusedResources">@macro/default_text_color_secondary</macro>
+     <macro name="ntp_search_box_hint" tools:ignore="UnusedResources">@macro/default_text_color</macro>
+-    <color name="home_surface_search_box_background_color">@color/color_primary_with_alpha_15</color>
++    <color name="home_surface_search_box_background_color">#F1F2F6</color>
+ 
+     <!-- Chip Colors -->
+     <color name="default_chip_assistive_text_color">@color/default_text_color_baseline</color>
+diff --git a/components/browser_ui/widget/android/java/res/values/dimens.xml b/components/browser_ui/widget/android/java/res/values/dimens.xml
+index 95cd1bb..ee39043 100644
+--- a/components/browser_ui/widget/android/java/res/values/dimens.xml
++++ b/components/browser_ui/widget/android/java/res/values/dimens.xml
+@@ -8,13 +8,13 @@ found in the LICENSE file.
+ <resources xmlns:tools="http://schemas.android.com/tools">
+     <!-- Miscellaneous -->
+     <dimen name="action_bar_shadow_height">10dp</dimen>
+-    <dimen name="bottom_sheet_corner_radius">16dp</dimen>
++    <dimen name="bottom_sheet_corner_radius">22dp</dimen>
+     <dimen name="card_padding">16dp</dimen>
+     <dimen name="clear_text_button_horizontal_padding">16dp</dimen>
+-    <dimen name="default_rounded_corner_radius">8dp</dimen>
+-    <dimen name="card_rounded_corner_radius">16dp</dimen>
++    <dimen name="default_rounded_corner_radius">10dp</dimen>
++    <dimen name="card_rounded_corner_radius">12dp</dimen>
+     <dimen name="card_rounded_corner_small_radius">4dp</dimen>
+-    <dimen name="dialog_corner_radius">24dp</dimen>
++    <dimen name="dialog_corner_radius">22dp</dimen>
+     <dimen name="large_icon_background_size">40dp</dimen>
+     <dimen name="small_icon_background_size">32dp</dimen>
+     <dimen name="focused_list_item_background_radius">16dp</dimen>
+@@ -55,7 +55,7 @@ found in the LICENSE file.
+         tools:ignore="UnusedResources">61dp</dimen>
+ 
+     <!-- Settings -->
+-    <dimen name="settings_item_rounded_corner_radius_default">16dp</dimen>
++    <dimen name="settings_item_rounded_corner_radius_default">14dp</dimen>
+     <dimen name="settings_item_rounded_corner_radius_inner">4dp</dimen>
+     <dimen name="settings_item_margin">16dp</dimen>
+     <dimen name="settings_item_container_vertical_margin">1dp</dimen>
+@@ -92,7 +92,7 @@ found in the LICENSE file.
+     <dimen name="modern_toolbar_tablet_background_size">48dp</dimen>
+     <!-- Sometimes the modern toolbar is shown at 48dp so a corner radius of
+          24dp is needed to completely round the corners. -->
+-    <dimen name="modern_toolbar_background_corner_radius">24dp</dimen>
++    <dimen name="modern_toolbar_background_corner_radius">22dp</dimen>
+     <dimen name="modern_toolbar_background_inner_corner_radius">16dp</dimen>
+     <!-- The offset is required for the background drawable used by the
+          location bar on tablets. -->
+@@ -157,7 +157,7 @@ found in the LICENSE file.
+     <dimen name="tile_view_icon_margin_top_modern">19dp</dimen>
+     <dimen name="tile_view_monogram_margin_top_modern">18dp</dimen>
+     <dimen name="tile_view_icon_background_margin_top_modern">8dp</dimen>
+-    <dimen name="tile_view_icon_background_corner_radius">16dp</dimen>
++    <dimen name="tile_view_icon_background_corner_radius">12dp</dimen>
+     <dimen name="tile_view_offline_badge_size_modern">16dp</dimen>
+     <dimen name="tile_view_offline_badge_margin_top_modern">7dp</dimen>
+     <dimen name="tile_view_offline_badge_margin_end_modern">9dp</dimen>
+@@ -192,7 +192,7 @@ found in the LICENSE file.
+ 
+     <dimen name="chip_solid_border_width">0dp</dimen>
+     <dimen name="chip_border_width">1dp</dimen>
+-    <dimen name="chip_corner_radius">8dp</dimen>
++    <dimen name="chip_corner_radius">10dp</dimen>
+     <dimen name="chip_default_height">32dp</dimen>
+     <dimen name="chip_view_compact_padding">16dp</dimen>
+     <dimen name="chip_view_start_padding">8dp</dimen>
+@@ -271,7 +271,7 @@ found in the LICENSE file.
+     <dimen name="rich_radio_button_list_vertical_spacing">8dp</dimen>
+ 
+     <!-- Omnibox buttons (mic, lens, ...): rounded-corner rect background -->
+-    <dimen name="search_box_button_background_corner_radius">12dp</dimen>
++    <dimen name="search_box_button_background_corner_radius">10dp</dimen>
+ 
+     <!-- Containment -->
+     <item name="containment_item_hover_alpha" format="float" type="dimen">0.04</item>
+diff --git a/ui/android/java/res/values/color_palette.xml b/ui/android/java/res/values/color_palette.xml
+index 2489631..2de0743 100644
+--- a/ui/android/java/res/values/color_palette.xml
++++ b/ui/android/java/res/values/color_palette.xml
+@@ -6,26 +6,26 @@ found in the LICENSE file.
+ -->
+ <resources xmlns:tools="http://schemas.android.com/tools">
+     <!-- 2021 color palette. -->
+-    <color name="baseline_error_80">#F2B8B5</color>
+-    <color name="baseline_error_40">#B3261E</color>
++    <color name="baseline_error_80">#E5092A</color>
++    <color name="baseline_error_40">#E5092A</color>
+     <color name="baseline_primary_100">@android:color/white</color>
+-    <color name="baseline_primary_95">#ECF3FE</color>
+-    <color name="baseline_primary_90">#D3E3FD</color>
+-    <color name="baseline_primary_80">#A8C7FA</color>
+-    <color name="baseline_primary_80_alpha_10" tools:ignore="UnusedResources">#19A8C7FA</color>
+-    <color name="baseline_primary_80_alpha_20">#33A8C7FA</color>
+-    <color name="baseline_primary_70">#7CACF8</color>
+-    <color name="baseline_primary_60">#4C8DF6</color>
+-    <color name="baseline_primary_50">#1B6EF3</color>
+-    <color name="baseline_primary_40">#0B57D0</color>
+-    <color name="baseline_primary_40_alpha_6">#0F0B57D0</color>
+-    <color name="baseline_primary_40_alpha_12">#1F0B57D0</color>
+-    <color name="baseline_primary_40_alpha_24">#3D0B57D0</color>
+-    <color name="baseline_primary_40_alpha_65" tools:ignore="UnusedResources">#6A0B57D0</color>
+-    <color name="baseline_primary_30">#0842A0</color>
+-    <color name="baseline_primary_20">#062E6F</color>
+-    <color name="baseline_primary_20_alpha_38">#61062E6F</color>
+-    <color name="baseline_primary_10">#041E49</color>
++    <color name="baseline_primary_95">#F1F2F6</color>
++    <color name="baseline_primary_90">#F1F2F6</color>
++    <color name="baseline_primary_80">#E5092A</color>
++    <color name="baseline_primary_80_alpha_10" tools:ignore="UnusedResources">#1AE5092A</color>
++    <color name="baseline_primary_80_alpha_20">#33E5092A</color>
++    <color name="baseline_primary_70">#EC3B55</color>
++    <color name="baseline_primary_60">#E5092A</color>
++    <color name="baseline_primary_50">#E5092A</color>
++    <color name="baseline_primary_40">#E5092A</color>
++    <color name="baseline_primary_40_alpha_6">#0FE5092A</color>
++    <color name="baseline_primary_40_alpha_12">#1FE5092A</color>
++    <color name="baseline_primary_40_alpha_24">#3DE5092A</color>
++    <color name="baseline_primary_40_alpha_65" tools:ignore="UnusedResources">#6AE5092A</color>
++    <color name="baseline_primary_30">#B80722</color>
++    <color name="baseline_primary_20">#8C051A</color>
++    <color name="baseline_primary_20_alpha_38">#618C051A</color>
++    <color name="baseline_primary_10">#5C0311</color>
+     <color name="baseline_neutral_100">@android:color/white</color>
+     <color name="baseline_neutral_100_alpha_10">#19FFFFFF</color>
+     <color name="baseline_neutral_100_alpha_16">#29FFFFFF</color>
+@@ -75,45 +75,45 @@ found in the LICENSE file.
+     <color name="baseline_neutral_variant_50">#747775</color>
+     <color name="baseline_neutral_variant_30">#444746</color>
+     <color name="baseline_neutral_variant_30_alpha_20">#33444746</color>
+-    <color name="baseline_secondary_95">#DFF3FF</color>
+-    <color name="baseline_secondary_90">#C2E7FF</color>
++    <color name="baseline_secondary_95">#F1F2F6</color>
++    <color name="baseline_secondary_90">#F1F2F6</color>
+     <color name="baseline_secondary_90_with_neutral_10_alpha_8">#B3D7EF</color>
+     <color name="baseline_secondary_90_with_neutral_10_alpha_24">#94B7CF</color>
+-    <color name="baseline_secondary_80">#7FCFFF</color>
+-    <color name="baseline_secondary_70">#5AB3F0</color>
++    <color name="baseline_secondary_80">#E5092A</color>
++    <color name="baseline_secondary_70">#E5092A</color>
+     <color name="baseline_secondary_70_with_neutral_90_alpha_8">#53A7E1</color>
+     <color name="baseline_secondary_70_with_neutral_90_alpha_24">#448FC4</color>
+-    <color name="baseline_secondary_60">#3998D3</color>
+-    <color name="baseline_secondary_50">#047DB7</color>
+-    <color name="baseline_secondary_40">#00639B</color>
+-    <color name="baseline_secondary_35">#005789</color>
+-    <color name="baseline_secondary_30">#004A77</color>
+-    <color name="baseline_secondary_25">#003F66</color>
+-    <color name="baseline_secondary_20">#003355</color>
+-    <color name="baseline_secondary_10">#001D35</color>
+-    <color name="baseline_tertiary_90">#C4EED0</color>
+-    <color name="baseline_tertiary_80">#6DD58C</color>
+-    <color name="baseline_tertiary_40">#146C2E</color>
+-    <color name="baseline_tertiary_30">#0F5223</color>
+-    <color name="baseline_tertiary_20">#0A3818</color>
+-    <color name="baseline_tertiary_10">#072711</color>
++    <color name="baseline_secondary_60">#E5092A</color>
++    <color name="baseline_secondary_50">#E5092A</color>
++    <color name="baseline_secondary_40">#E5092A</color>
++    <color name="baseline_secondary_35">#2B3036</color>
++    <color name="baseline_secondary_30">#2B3036</color>
++    <color name="baseline_secondary_25">#2B3036</color>
++    <color name="baseline_secondary_20">#2B3036</color>
++    <color name="baseline_secondary_10">#0C0F14</color>
++    <color name="baseline_tertiary_90">#F1F2F6</color>
++    <color name="baseline_tertiary_80">#E5092A</color>
++    <color name="baseline_tertiary_40">#E5092A</color>
++    <color name="baseline_tertiary_30">#2B3036</color>
++    <color name="baseline_tertiary_20">#2B3036</color>
++    <color name="baseline_tertiary_10">#0C0F14</color>
+ 
+     <!-- GM3 Baseline colors. See https://crbug.com/1410537. -->
+-    <color name="gm3_baseline_surface_tint_light">#6991D6</color>
+-    <color name="gm3_baseline_surface_tint_dark">#D1E1FF</color>
+-    <color name="gm3_baseline_surface_container_light">#F0F4F9</color>
+-    <color name="gm3_baseline_surface_container_dark">#1E1F20</color>
++    <color name="gm3_baseline_surface_tint_light">@android:color/transparent</color>
++    <color name="gm3_baseline_surface_tint_dark">@android:color/transparent</color>
++    <color name="gm3_baseline_surface_container_light">#F1F2F6</color>
++    <color name="gm3_baseline_surface_container_dark">#2B3036</color>
+     <color name="gm3_baseline_surface_light">#FFFFFF</color>
+-    <color name="gm3_baseline_surface_dark">#131314</color>
+-    <color name="gm3_baseline_surface_container_low_light">#F8FAFD</color>
+-    <color name="gm3_baseline_surface_container_low_dark">#1B1B1B</color>
+-    <color name="gm3_baseline_surface_container_high_light">#E9EEF6</color>
+-    <color name="gm3_baseline_surface_container_high_dark">#282A2C</color>
+-    <color name="gm3_baseline_surface_container_highest_light">#DDE3EA</color>
+-    <color name="gm3_baseline_surface_container_highest_dark">#333537</color>
++    <color name="gm3_baseline_surface_dark">#0C0F14</color>
++    <color name="gm3_baseline_surface_container_low_light">#FFFFFF</color>
++    <color name="gm3_baseline_surface_container_low_dark">#0C0F14</color>
++    <color name="gm3_baseline_surface_container_high_light">#F1F2F6</color>
++    <color name="gm3_baseline_surface_container_high_dark">#2B3036</color>
++    <color name="gm3_baseline_surface_container_highest_light">#F1F2F6</color>
++    <color name="gm3_baseline_surface_container_highest_dark">#2B3036</color>
+     <color name="gm3_baseline_surface_bright_light">@color/gm3_baseline_surface_light</color>
+-    <color name="gm3_baseline_surface_bright_dark">#37393B</color>
+-    <color name="gm3_baseline_surface_dim_light">#D3DBE5</color>
++    <color name="gm3_baseline_surface_bright_dark">#2B3036</color>
++    <color name="gm3_baseline_surface_dim_light">#F1F2F6</color>
+     <color name="gm3_baseline_surface_dim_dark">@color/gm3_baseline_surface_dark</color>
+ 
+     <!-- System colors that point to the baseline palette for below Android S.-->
+diff --git a/ui/android/java/res/values/semantic_colors_non_adaptive.xml b/ui/android/java/res/values/semantic_colors_non_adaptive.xml
+index 131feab..1174975 100644
+--- a/ui/android/java/res/values/semantic_colors_non_adaptive.xml
++++ b/ui/android/java/res/values/semantic_colors_non_adaptive.xml
+@@ -8,11 +8,11 @@ found in the LICENSE file.
+     <!-- Semantic color references that don't change on night mode. -->
+     <!-- Common icon colors for drawables. -->
+     <!-- Same as ?attr/colorOnSurface. -->
+-    <color name="default_icon_color_dark">@color/baseline_neutral_10</color>
+-    <color name="default_icon_color_light">@color/baseline_neutral_90</color>
++    <color name="default_icon_color_dark">#1E1E1E</color>
++    <color name="default_icon_color_light">#F5F5F5</color>
+     <!-- Same as ?attr/colorOnSurfaceVariant. -->
+-    <color name="default_icon_color_secondary_dark">@color/baseline_neutral_variant_30</color>
+-    <color name="default_icon_color_secondary_light">@color/baseline_neutral_variant_80</color>
++    <color name="default_icon_color_secondary_dark">#555555</color>
++    <color name="default_icon_color_secondary_light">#BDBDBD</color>
+     <!-- Same as ?attr/colorPrimary. -->
+     <color name="default_icon_color_blue_dark">@color/baseline_primary_40</color>
+     <color name="default_icon_color_blue_light">@color/baseline_primary_80</color>
+@@ -24,18 +24,18 @@ found in the LICENSE file.
+     <color name="default_icon_color_inverse_dark">@color/baseline_neutral_20</color>
+     <!-- Same as ?attr/colorOnPrimary. -->
+     <color name="default_icon_color_on_accent1_light">@color/baseline_primary_100</color>
+-    <color name="default_icon_color_on_accent1_dark">@color/baseline_primary_20</color>
++    <color name="default_icon_color_on_accent1_dark">#FFFFFF</color>
+     <!-- Same as ?attr/colorOnPrimaryContainer. -->
+     <color name="default_icon_color_on_accent1_container_light">@color/baseline_primary_30</color>
+     <color name="default_icon_color_on_accent1_container_dark">@color/baseline_primary_90</color>
+ 
+     <!-- Common text colors -->
+     <!-- Same as ?attr/colorOnSurface. -->
+-    <color name="default_text_color_dark">@color/baseline_neutral_10</color>
+-    <color name="default_text_color_light">@color/baseline_neutral_90</color>
++    <color name="default_text_color_dark">#1E1E1E</color>
++    <color name="default_text_color_light">#F5F5F5</color>
+     <!-- Same as ?attr/colorOnSurfaceVariant. -->
+-    <color name="default_text_color_secondary_dark">@color/baseline_neutral_variant_30</color>
+-    <color name="default_text_color_secondary_light">@color/baseline_neutral_variant_80</color>
++    <color name="default_text_color_secondary_dark">#555555</color>
++    <color name="default_text_color_secondary_light">#BDBDBD</color>
+     <!-- Same as ?attr/colorOnSurface with alpha. -->
+     <color name="default_text_color_disabled_light">@color/baseline_neutral_90_alpha_38</color>
+     <color name="default_text_color_disabled_dark">@color/baseline_neutral_10_alpha_38</color>
+@@ -52,7 +52,7 @@ found in the LICENSE file.
+     <color name="default_text_color_link_disabled_dark">@color/baseline_neutral_10_alpha_38</color>
+     <!-- Same as ?attr/colorOnPrimary. -->
+     <color name="default_text_color_on_accent1_light">@color/baseline_primary_100</color>
+-    <color name="default_text_color_on_accent1_dark">@color/baseline_primary_20</color>
++    <color name="default_text_color_on_accent1_dark">#FFFFFF</color>
+ 
+     <!-- Same as ?attr/colorError. -->
+     <color name="default_red_light">@color/baseline_error_80</color>
